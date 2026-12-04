@@ -1,8 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
-import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY } from '$env/static/public';
+import { env } from '$env/dynamic/public';
+
+// 環境変数（未設定でもビルドが通るよう dynamic を使用）。公開用キーなのでフォールバックを同梱。
+const SUPABASE_URL = env.PUBLIC_SUPABASE_URL || 'https://iufofhjujhlifdeyqdlk.supabase.co';
+const SUPABASE_ANON_KEY =
+  env.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_y4-by0zISP7K8ctz5p2cGQ_LKCAYbr7';
 
 // 匿名キーで公開読み取り専用のクライアント（RLS で公開記事のみ閲覧可）
-export const supabase = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY);
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // DBのレコードを画面側で使いやすい形に整形する
 export function toPost(row) {

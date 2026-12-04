@@ -10,5 +10,4 @@ vite.config.ts.timestamp-*
 .DS_Store
 reference-shots
 mirror
-static/hakotravel.com/wp-content/uploads
 screenshots
