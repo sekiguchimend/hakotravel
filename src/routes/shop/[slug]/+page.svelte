@@ -1,0 +1,180 @@
+<script>
+  import ShopCard from '$lib/components/ShopCard.svelte';
+  import Icon from '$lib/components/Icon.svelte';
+  let { data } = $props();
+  const { shop, others } = data;
+
+  const info = [
+    ['ジャンル', shop.genre],
+    ['エリア', shop.area],
+    ['営業時間', '11:00 - 22:00（L.O. 21:30）'],
+    ['定休日', '水曜日'],
+    ['予算', '〜 ¥2,000'],
+    ['席数', '28席（カウンター / テーブル）']
+  ];
+</script>
+
+<svelte:head><title>{shop.name}｜hakotravel</title></svelte:head>
+
+<div class="hero">
+  <img src={shop.image} alt="" class="bg" />
+  <div class="ov"></div>
+  <div class="container head">
+    <span class="tag">{shop.genre}</span>
+    <h1>{shop.name}</h1>
+    <p class="area"><Icon name="pin" size={16} /> {shop.area}</p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container wrap">
+    <div class="main">
+      <h2 class="label">お店について</h2>
+      <p class="desc">{shop.description}</p>
+      <p>
+        地元の食材にこだわり、一品一品ていねいに仕上げています。旅の途中にふらりと立ち寄っても、
+        ゆっくり過ごせる落ち着いた雰囲気。沖縄ならではの味を、ぜひ現地で味わってみてください。
+      </p>
+      <img src={shop.image} alt="" class="photo" />
+      <a class="back" href="/shop"><Icon name="arrow" size={18} /> お店一覧へ戻る</a>
+    </div>
+
+    <aside class="side">
+      <h3>店舗情報</h3>
+      <table>
+        <tbody>
+          {#each info as [k, v]}
+            <tr><th>{k}</th><td>{v}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+      <a class="btn" href="/contact" style="width:100%;justify-content:center;margin-top:18px">
+        掲載について相談する
+      </a>
+    </aside>
+  </div>
+</section>
+
+<section class="section section--soft">
+  <div class="container">
+    <h2 class="rel">ほかのお店</h2>
+    <div class="grid">
+      {#each others as s}
+        <ShopCard shop={s} />
+      {/each}
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    color: #fff;
+    padding: 96px 0 72px;
+    overflow: hidden;
+  }
+  .bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ov {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 16, 41, 0.55);
+  }
+  .head {
+    position: relative;
+  }
+  .head h1 {
+    margin: 14px 0 10px;
+    font-size: clamp(1.7rem, 4.4vw, 2.5rem);
+  }
+  .area {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.95;
+  }
+  .wrap {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 44px;
+    align-items: start;
+  }
+  .label {
+    font-size: 1.3rem;
+    margin-bottom: 18px;
+    padding-left: 14px;
+    border-left: 4px solid var(--teal);
+  }
+  .desc {
+    font-size: 1.05rem;
+    line-height: 2;
+    margin-bottom: 18px;
+  }
+  .main p {
+    line-height: 2;
+    color: var(--ink-soft);
+  }
+  .photo {
+    width: 100%;
+    border-radius: var(--radius);
+    margin: 28px 0;
+  }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--teal);
+    font-weight: 700;
+  }
+  .back :global(svg) {
+    transform: rotate(180deg);
+  }
+  .side {
+    background: var(--bg-soft);
+    border-radius: var(--radius);
+    padding: 26px 24px;
+  }
+  .side h3 {
+    margin-bottom: 14px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 11px 4px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.86rem;
+    vertical-align: top;
+  }
+  th {
+    width: 92px;
+    color: var(--teal-dark);
+    font-weight: 700;
+  }
+  .rel {
+    text-align: center;
+    font-size: 1.3rem;
+    margin-bottom: 28px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px;
+  }
+  @media (max-width: 900px) {
+    .wrap {
+      grid-template-columns: 1fr;
+    }
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
