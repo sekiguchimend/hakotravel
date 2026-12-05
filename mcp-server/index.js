@@ -1,0 +1,305 @@
+#!/usr/bin/env node
+/**
+ * hakotravel ブログ投稿 MCP サーバー
+ *
+ * hakotravel サイトのブログ記事（Supabase の public.posts / public.categories）を
+ * 作成・更新・公開・削除するためのツールを提供する MCP サーバー。
+ *
+ * 必要な環境変数:
+ *   SUPABASE_URL              … プロジェクトの API URL
+ *   SUPABASE_SERVICE_ROLE_KEY … service_role キー（RLS をバイパスして書き込むため）
+ */
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!SUPABASE_URL || !SERVICE_KEY) {
+  console.error(
+    'エラー: 環境変数 SUPABASE_URL と SUPABASE_SERVICE_ROLE_KEY を設定してください。'
+  );
+  process.exit(1);
+}
+
+const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false }
+});
+
+// ---- ヘルパー ----
+
+const POST_COLUMNS =
+  'id, slug, title, excerpt, body, cover_image, category_id, category_label, external_url, is_featured, is_published, published_at, updated_at, categories(name, slug)';
+
+function ok(data) {
+  return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+}
+function fail(message) {
+  return { content: [{ type: 'text', text: `エラー: ${message}` }], isError: true };
+}
+
+// タイトルからスラッグを生成（英数字はそのまま、それ以外は除去。日本語のみならランダム付与）
+function slugify(title) {
+  const base = String(title)
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, '')
+    .replace(/[\s_]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  if (base) return base;
+  return 'post-' + Math.random().toString(36).slice(2, 8);
+}
+
+async function resolveCategoryId({ category_id, category_slug, category_name }) {
+  if (category_id != null) return category_id;
+  if (category_slug) {
+    const { data } = await supabase
+      .from('categories')
+      .select('id')
+      .eq('slug', category_slug)
+      .maybeSingle();
+    if (data) return data.id;
+  }
+  if (category_name) {
+    const { data } = await supabase
+      .from('categories')
+      .select('id')
+      .eq('name', category_name)
+      .maybeSingle();
+    if (data) return data.id;
+  }
+  return null;
+}
+
+// ---- MCP サーバー ----
+
+const server = new McpServer({
+  name: 'hakotravel-blog',
+  version: '1.0.0'
+});
+
+// 1. カテゴリ一覧
+server.tool(
+  'list_categories',
+  'ブログのカテゴリ一覧を取得する。',
+  {},
+  async () => {
+    const { data, error } = await supabase
+      .from('categories')
+      .select('id, slug, name, sort_order')
+      .order('sort_order');
+    if (error) return fail(error.message);
+    return ok(data);
+  }
+);
+
+// 2. カテゴリ作成
+server.tool(
+  'create_category',
+  'ブログのカテゴリを新規作成する。',
+  {
+    name: z.string().describe('表示名（例: 観光）'),
+    slug: z.string().describe('URL用スラッグ（半角英数字・ハイフン。例: sightseeing）'),
+    sort_order: z.number().int().optional().describe('並び順（小さいほど先頭）')
+  },
+  async ({ name, slug, sort_order }) => {
+    const { data, error } = await supabase
+      .from('categories')
+      .insert({ name, slug, sort_order: sort_order ?? 0 })
+      .select('id, slug, name, sort_order')
+      .single();
+    if (error) return fail(error.message);
+    return ok(data);
+  }
+);
+
+// 3. 記事一覧（下書き含む）
+server.tool(
+  'list_posts',
+  '記事一覧を取得する（下書きも含む）。公開状態でフィルタ可能。',
+  {
+    only_published: z.boolean().optional().describe('true で公開記事のみ'),
+    only_drafts: z.boolean().optional().describe('true で下書きのみ'),
+    limit: z.number().int().optional().describe('最大件数（既定50）')
+  },
+  async ({ only_published, only_drafts, limit }) => {
+    let q = supabase
+      .from('posts')
+      .select('slug, title, is_published, is_featured, published_at, category_label, updated_at')
+      .order('published_at', { ascending: false })
+      .limit(limit ?? 50);
+    if (only_published) q = q.eq('is_published', true);
+    if (only_drafts) q = q.eq('is_published', false);
+    const { data, error } = await q;
+    if (error) return fail(error.message);
+    return ok(data);
+  }
+);
+
+// 4. 記事取得（slug）
+server.tool(
+  'get_post',
+  'スラッグを指定して記事を1件取得する（本文含む）。',
+  { slug: z.string().describe('記事のスラッグ') },
+  async ({ slug }) => {
+    const { data, error } = await supabase
+      .from('posts')
+      .select(POST_COLUMNS)
+      .eq('slug', slug)
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!data) return fail(`slug "${slug}" の記事が見つかりません。`);
+    return ok(data);
+  }
+);
+
+// 5. 記事作成
+server.tool(
+  'create_post',
+  'ブログ記事を新規作成する。body は HTML（<p>,<h2>,<ul>,<img> など）で指定する。',
+  {
+    title: z.string().describe('記事タイトル'),
+    body: z.string().describe('本文（HTML）'),
+    slug: z.string().optional().describe('スラッグ（未指定ならタイトルから自動生成）'),
+    excerpt: z.string().optional().describe('抜粋（一覧・カードに表示）'),
+    cover_image: z.string().optional().describe('カバー画像のURLまたはパス'),
+    category_id: z.number().int().optional().describe('カテゴリID'),
+    category_slug: z.string().optional().describe('カテゴリスラッグ（IDの代わりに指定可）'),
+    category_name: z.string().optional().describe('カテゴリ名（IDの代わりに指定可）'),
+    category_label: z.string().optional().describe('カード表示用のカテゴリラベル（任意文字列）'),
+    is_featured: z.boolean().optional().describe('おすすめ記事フラグ'),
+    is_published: z.boolean().optional().describe('公開するか（既定: 下書き=false）'),
+    published_at: z.string().optional().describe('公開日 YYYY-MM-DD（未指定なら本日）')
+  },
+  async (args) => {
+    const slug = args.slug?.trim() || slugify(args.title);
+    const category_id = await resolveCategoryId(args);
+    const row = {
+      slug,
+      title: args.title,
+      body: args.body,
+      excerpt: args.excerpt ?? '',
+      cover_image: args.cover_image ?? '/mock/post-1.svg',
+      category_id,
+      category_label: args.category_label ?? null,
+      is_featured: args.is_featured ?? false,
+      is_published: args.is_published ?? false,
+      published_at: args.published_at ?? undefined
+    };
+    const { data, error } = await supabase
+      .from('posts')
+      .insert(row)
+      .select(POST_COLUMNS)
+      .single();
+    if (error) return fail(error.message);
+    return ok({ message: '記事を作成しました。', post: data });
+  }
+);
+
+// 6. 記事更新（slug で対象指定、渡したフィールドのみ更新）
+server.tool(
+  'update_post',
+  'スラッグで記事を指定し、渡したフィールドのみ更新する。',
+  {
+    slug: z.string().describe('更新対象の記事スラッグ'),
+    title: z.string().optional(),
+    body: z.string().optional().describe('本文（HTML）'),
+    excerpt: z.string().optional(),
+    cover_image: z.string().optional(),
+    new_slug: z.string().optional().describe('スラッグ自体を変更する場合の新スラッグ'),
+    category_id: z.number().int().optional(),
+    category_slug: z.string().optional(),
+    category_name: z.string().optional(),
+    category_label: z.string().optional(),
+    is_featured: z.boolean().optional(),
+    is_published: z.boolean().optional(),
+    published_at: z.string().optional().describe('公開日 YYYY-MM-DD')
+  },
+  async (args) => {
+    const patch = {};
+    if (args.title !== undefined) patch.title = args.title;
+    if (args.body !== undefined) patch.body = args.body;
+    if (args.excerpt !== undefined) patch.excerpt = args.excerpt;
+    if (args.cover_image !== undefined) patch.cover_image = args.cover_image;
+    if (args.new_slug !== undefined) patch.slug = args.new_slug;
+    if (args.category_label !== undefined) patch.category_label = args.category_label;
+    if (args.is_featured !== undefined) patch.is_featured = args.is_featured;
+    if (args.is_published !== undefined) patch.is_published = args.is_published;
+    if (args.published_at !== undefined) patch.published_at = args.published_at;
+    if (args.category_id !== undefined || args.category_slug || args.category_name) {
+      patch.category_id = await resolveCategoryId(args);
+    }
+    if (Object.keys(patch).length === 0) return fail('更新する項目がありません。');
+
+    const { data, error } = await supabase
+      .from('posts')
+      .update(patch)
+      .eq('slug', args.slug)
+      .select(POST_COLUMNS)
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!data) return fail(`slug "${args.slug}" の記事が見つかりません。`);
+    return ok({ message: '記事を更新しました。', post: data });
+  }
+);
+
+// 7. 公開 / 非公開
+server.tool(
+  'publish_post',
+  '記事を公開する（is_published=true）。',
+  { slug: z.string().describe('記事スラッグ') },
+  async ({ slug }) => {
+    const { data, error } = await supabase
+      .from('posts')
+      .update({ is_published: true })
+      .eq('slug', slug)
+      .select('slug, title, is_published, published_at')
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!data) return fail(`slug "${slug}" の記事が見つかりません。`);
+    return ok({ message: '記事を公開しました。', post: data });
+  }
+);
+
+server.tool(
+  'unpublish_post',
+  '記事を非公開（下書き）に戻す（is_published=false）。',
+  { slug: z.string().describe('記事スラッグ') },
+  async ({ slug }) => {
+    const { data, error } = await supabase
+      .from('posts')
+      .update({ is_published: false })
+      .eq('slug', slug)
+      .select('slug, title, is_published')
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!data) return fail(`slug "${slug}" の記事が見つかりません。`);
+    return ok({ message: '記事を下書きに戻しました。', post: data });
+  }
+);
+
+// 8. 削除
+server.tool(
+  'delete_post',
+  '記事を削除する。元に戻せないので注意。',
+  { slug: z.string().describe('削除する記事スラッグ') },
+  async ({ slug }) => {
+    const { data, error } = await supabase
+      .from('posts')
+      .delete()
+      .eq('slug', slug)
+      .select('slug, title')
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!data) return fail(`slug "${slug}" の記事が見つかりません。`);
+    return ok({ message: '記事を削除しました。', post: data });
+  }
+);
+
+// ---- 起動 ----
+const transport = new StdioServerTransport();
+await server.connect(transport);
+console.error('hakotravel-blog MCP サーバーを起動しました。');
