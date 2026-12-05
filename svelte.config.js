@@ -7,7 +7,7 @@ const config = {
   kit: {
     // Vercelのビルド環境がNode 26等でもランタイムを固定（自動判定の失敗を回避）
     adapter: adapter({
-      runtime: 'nodejs20.x'
+      runtime: 'nodejs22.x'
     })
   }
 };

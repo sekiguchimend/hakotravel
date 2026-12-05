@@ -66,9 +66,6 @@
     line-height: 2;
     color: var(--footer-ink);
   }
-  .contact-btn {
-    margin-top: 32px;
-  }
 
   .fnav {
     display: flex;
