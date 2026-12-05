@@ -11,3 +11,4 @@ vite.config.ts.timestamp-*
 reference-shots
 mirror
 screenshots
+.vercel
