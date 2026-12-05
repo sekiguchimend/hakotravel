@@ -13,6 +13,7 @@ export const nav = [
   { label: 'company', sub: '会社紹介', href: '/company' },
   { label: 'service', sub: 'サービス', href: '/service' },
   { label: 'shop introduction', sub: 'お店紹介', href: '/shop' },
+  { label: 'blog', sub: 'ブログ', href: '/blog' },
   { label: 'white paper', sub: 'ホワイトペーパー', href: '/white-paper' },
   { label: 'contact', sub: 'お問い合わせ', href: '/contact' }
 ];

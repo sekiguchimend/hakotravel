@@ -93,7 +93,7 @@
   }
   .nav {
     display: flex;
-    gap: 34px;
+    gap: 26px;
     margin-left: auto;
     align-items: center;
   }

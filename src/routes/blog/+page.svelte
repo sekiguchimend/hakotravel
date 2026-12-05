@@ -1,20 +1,23 @@
 <script>
   import PageHeader from '$lib/components/PageHeader.svelte';
+  import SectionHeading from '$lib/components/SectionHeading.svelte';
   import PostCard from '$lib/components/PostCard.svelte';
 
   let { data } = $props();
-  const posts = data.posts;
+  const posts = $derived(data.posts);
 
-  const cats = ['すべて', ...new Set(posts.map((p) => p.category))];
+  const cats = $derived(['すべて', ...new Set(posts.map((p) => p.category))]);
   let active = $state('すべて');
   const shown = $derived(active === 'すべて' ? posts : posts.filter((p) => p.category === active));
 </script>
 
-<svelte:head><title>Blog｜hakotravel</title></svelte:head>
-<PageHeader en="Blog" jp="記事一覧" />
+<svelte:head><title>blog｜hakotravel</title></svelte:head>
+<PageHeader en="blog" jp="ブログ" image="/hakotravel.com/wp-content/uploads/2024/12/okinawa-5-e1735232962497.jpg" />
 
 <section class="section">
   <div class="container">
+    <nav class="crumb"><a href="/">Home</a> <span>›</span> blog</nav>
+    <SectionHeading en="BLOG" jp="記事一覧" align="left" />
     <div class="filter">
       {#each cats as c}
         <button class="chip" class:on={active === c} onclick={() => (active = c)}>{c}</button>
@@ -33,12 +36,22 @@
 </section>
 
 <style>
+  .crumb {
+    font-size: 0.76rem;
+    color: var(--ink-soft);
+    margin-bottom: 20px;
+  }
+  .crumb a:hover {
+    color: var(--heading);
+  }
+  .crumb span {
+    margin: 0 6px;
+  }
   .filter {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    justify-content: center;
-    margin-bottom: 44px;
+    margin-bottom: 40px;
   }
   .chip {
     border: 1px solid var(--line);
@@ -47,7 +60,7 @@
     border-radius: 999px;
     cursor: pointer;
     font-family: inherit;
-    font-size: 0.86rem;
+    font-size: 0.84rem;
     color: var(--ink-soft);
     transition: all 0.2s ease;
   }
@@ -60,7 +73,7 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 28px;
+    gap: 36px 28px;
   }
   .empty {
     text-align: center;
