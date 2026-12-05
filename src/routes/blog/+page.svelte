@@ -9,6 +9,25 @@
   const cats = $derived(['すべて', ...new Set(posts.map((p) => p.category))]);
   let active = $state('すべて');
   const shown = $derived(active === 'すべて' ? posts : posts.filter((p) => p.category === active));
+
+  // ページネーション
+  const perPage = 9;
+  let page = $state(1);
+  const totalPages = $derived(Math.max(1, Math.ceil(shown.length / perPage)));
+  const paged = $derived(shown.slice((page - 1) * perPage, page * perPage));
+  const pageNumbers = $derived(Array.from({ length: totalPages }, (_, i) => i + 1));
+
+  function selectCat(c) {
+    active = c;
+    page = 1;
+  }
+
+  function goto(p) {
+    page = Math.min(Math.max(1, p), totalPages);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
 </script>
 
 <svelte:head><title>blog｜hakotravel</title></svelte:head>
@@ -20,15 +39,25 @@
     <SectionHeading en="BLOG" jp="記事一覧" align="left" />
     <div class="filter">
       {#each cats as c}
-        <button class="chip" class:on={active === c} onclick={() => (active = c)}>{c}</button>
+        <button class="chip" class:on={active === c} onclick={() => selectCat(c)}>{c}</button>
       {/each}
     </div>
     {#if shown.length}
       <div class="grid">
-        {#each shown as post (post.slug)}
+        {#each paged as post (post.slug)}
           <PostCard {post} />
         {/each}
       </div>
+
+      {#if totalPages > 1}
+        <nav class="pager" aria-label="ページ送り">
+          <button class="pbtn arrow" onclick={() => goto(page - 1)} disabled={page === 1} aria-label="前のページ">‹</button>
+          {#each pageNumbers as n}
+            <button class="pbtn" class:on={n === page} onclick={() => goto(n)} aria-current={n === page ? 'page' : undefined}>{n}</button>
+          {/each}
+          <button class="pbtn arrow" onclick={() => goto(page + 1)} disabled={page === totalPages} aria-label="次のページ">›</button>
+        </nav>
+      {/if}
     {:else}
       <p class="empty">記事がまだありません。</p>
     {/if}
@@ -79,6 +108,42 @@
     text-align: center;
     color: var(--ink-soft);
     padding: 40px 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 56px;
+  }
+  .pbtn {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-soft);
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--font-en);
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+  }
+  .pbtn:hover:not(:disabled) {
+    border-color: var(--heading);
+    color: var(--heading);
+  }
+  .pbtn.on {
+    background: var(--heading);
+    border-color: var(--heading);
+    color: #fff;
+  }
+  .pbtn.arrow {
+    font-size: 1.1rem;
+  }
+  .pbtn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
   @media (max-width: 1000px) {
     .grid {
