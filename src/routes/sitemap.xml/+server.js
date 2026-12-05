@@ -1,0 +1,67 @@
+import { supabase } from '$lib/supabase.js';
+import { shops } from '$lib/data.js';
+
+// 静的ページ（更新頻度・優先度の目安つき）
+const STATIC_ROUTES = [
+  { path: '/', changefreq: 'daily', priority: '1.0' },
+  { path: '/company', changefreq: 'monthly', priority: '0.7' },
+  { path: '/service', changefreq: 'monthly', priority: '0.7' },
+  { path: '/shop', changefreq: 'weekly', priority: '0.8' },
+  { path: '/blog', changefreq: 'daily', priority: '0.9' },
+  { path: '/white-paper', changefreq: 'monthly', priority: '0.5' },
+  { path: '/contact', changefreq: 'yearly', priority: '0.5' }
+];
+
+function xmlEscape(s) {
+  return String(s).replace(/[<>&'"]/g, (c) =>
+    ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]
+  );
+}
+
+function urlEntry(loc, { lastmod, changefreq, priority } = {}) {
+  let s = `  <url>\n    <loc>${xmlEscape(loc)}</loc>\n`;
+  if (lastmod) s += `    <lastmod>${lastmod}</lastmod>\n`;
+  if (changefreq) s += `    <changefreq>${changefreq}</changefreq>\n`;
+  if (priority) s += `    <priority>${priority}</priority>\n`;
+  s += `  </url>`;
+  return s;
+}
+
+export async function GET({ url, setHeaders }) {
+  const base = url.origin.replace(/\/$/, '');
+
+  const entries = STATIC_ROUTES.map((r) =>
+    urlEntry(base + r.path, { changefreq: r.changefreq, priority: r.priority })
+  );
+
+  // ブログ記事（公開のみ）
+  const { data: posts } = await supabase
+    .from('posts')
+    .select('slug, updated_at, published_at')
+    .eq('is_published', true)
+    .order('published_at', { ascending: false });
+
+  for (const p of posts ?? []) {
+    const lastmod = String(p.updated_at ?? p.published_at ?? '').slice(0, 10) || undefined;
+    entries.push(
+      urlEntry(`${base}/blog/${p.slug}`, { lastmod, changefreq: 'weekly', priority: '0.7' })
+    );
+  }
+
+  // 店舗紹介ページ
+  for (const s of shops) {
+    entries.push(urlEntry(`${base}/shop/${s.slug}`, { changefreq: 'monthly', priority: '0.6' }));
+  }
+
+  const body = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries.join('\n')}
+</urlset>`;
+
+  setHeaders({
+    'Content-Type': 'application/xml',
+    'Cache-Control': 'max-age=0, s-maxage=3600'
+  });
+
+  return new Response(body);
+}
