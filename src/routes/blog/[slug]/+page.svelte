@@ -7,6 +7,25 @@
   let { data } = $props();
   const { article, related } = data;
 
+  // 本文(HTML)の h2/h3 に id を付与し、目次(TOC)を生成する
+  const processed = $derived(buildToc(article.body));
+
+  function buildToc(html) {
+    if (!html) return { html: '', toc: [] };
+    const toc = [];
+    let i = 0;
+    const out = html.replace(/<(h2|h3)\b([^>]*)>([\s\S]*?)<\/\1>/gi, (_m, tag, attrs, inner) => {
+      i++;
+      const existing = attrs.match(/\bid=["']([^"']+)["']/);
+      const id = existing ? existing[1] : `toc-${i}`;
+      const text = inner.replace(/<[^>]+>/g, '').trim();
+      toc.push({ id, text, level: tag.toLowerCase() === 'h2' ? 2 : 3 });
+      const newAttrs = existing ? attrs : `${attrs} id="${id}"`;
+      return `<${tag}${newAttrs}>${inner}</${tag}>`;
+    });
+    return { html: out, toc };
+  }
+
   const description = $derived(article.excerpt || `${article.title}｜沖縄の観光・グルメ情報メディア HAKO TRAVEL`);
 
   const jsonld = $derived.by(() => {
@@ -61,8 +80,23 @@
   </div>
 
   <div class="container body">
+    <nav class="crumb" aria-label="パンくずリスト">
+      <a href="/">Home</a><span class="sep">›</span><a href="/blog">blog</a><span class="sep">›</span><span class="cur">{article.category}</span>
+    </nav>
+
+    {#if processed.toc.length >= 2}
+      <nav class="toc" aria-label="目次">
+        <p class="toc-head">目次</p>
+        <ul class="toc-list">
+          {#each processed.toc as t}
+            <li class={t.level === 2 ? 'top' : 'sub'}><a href={`#${t.id}`}>{t.text}</a></li>
+          {/each}
+        </ul>
+      </nav>
+    {/if}
+
     {#if article.body}
-      <div class="content">{@html article.body}</div>
+      <div class="content">{@html processed.html}</div>
     {:else}
       <p class="lead">{article.excerpt || '沖縄の魅力を現地編集部がお届けします。'}</p>
     {/if}
@@ -119,6 +153,73 @@
     padding-top: 56px;
     padding-bottom: 72px;
   }
+
+  /* パンくず */
+  .crumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    color: var(--ink-soft);
+    margin-bottom: 30px;
+  }
+  .crumb a:hover {
+    color: var(--heading);
+  }
+  .crumb .sep {
+    color: var(--line);
+  }
+  .crumb .cur {
+    color: var(--ink);
+  }
+
+  /* 目次 (TOC) */
+  .toc {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px 28px;
+    margin: 0 0 44px;
+  }
+  .toc-head {
+    margin: 0 0 12px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--dark);
+    letter-spacing: 0.04em;
+  }
+  .toc-list {
+    list-style: none;
+    counter-reset: toc;
+    margin: 0;
+    padding: 0;
+    line-height: 1.95;
+    font-size: 0.92rem;
+  }
+  .toc-list a {
+    color: var(--teal-dark);
+  }
+  .toc-list a:hover {
+    text-decoration: underline;
+  }
+  .toc-list li.top {
+    counter-increment: toc;
+  }
+  .toc-list li.top > a::before {
+    content: counter(toc) '. ';
+    font-family: var(--font-en);
+    color: var(--teal);
+  }
+  .toc-list li.sub {
+    padding-left: 1.6em;
+    font-size: 0.88rem;
+  }
+  .toc-list li.sub > a::before {
+    content: '−';
+    margin-right: 8px;
+    color: var(--ink-soft);
+  }
   .lead,
   .content :global(.lead) {
     font-size: 1.1rem;
@@ -128,9 +229,21 @@
   }
   .content :global(h2) {
     font-size: 1.35rem;
-    margin: 40px 0 16px;
-    padding-left: 14px;
+    margin: 48px 0 16px;
+    padding: 6px 0 6px 14px;
     border-left: 4px solid var(--teal);
+    scroll-margin-top: 96px;
+    line-height: 1.5;
+  }
+  .content :global(h3) {
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--dark);
+    margin: 32px 0 12px;
+    padding-left: 12px;
+    border-left: 3px solid var(--teal-dark);
+    scroll-margin-top: 96px;
+    line-height: 1.5;
   }
   .content :global(p) {
     line-height: 2;
