@@ -40,7 +40,7 @@
     <h3 class="widget-title">TAG</h3>
     <p class="tag-cloud">
       {#each tagCloud as name}
-        <a href={`/tag/${encodeURIComponent(name)}`} class="tag">{name}</a>
+        <a href={`/tag/${encodeURIComponent(name)}`} class="tag-link">{name}</a>
       {/each}
     </p>
   </section>
@@ -130,12 +130,13 @@
     margin: 0;
     line-height: 1.7;
   }
-  .tag {
+  /* グローバルの .tag（紺ピル）と衝突しないよう別名にする */
+  .tag-link {
     font-size: 16px;
     color: #1a1a1a;
     white-space: nowrap;
   }
-  .tag:hover {
+  .tag-link:hover {
     text-decoration: underline;
   }
 
