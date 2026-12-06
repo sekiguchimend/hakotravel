@@ -136,7 +136,6 @@
     white-space: nowrap;
   }
   .tag:hover {
-    color: #951f5e;
     text-decoration: underline;
   }
 
