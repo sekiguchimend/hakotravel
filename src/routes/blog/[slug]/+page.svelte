@@ -1,11 +1,11 @@
 <script>
-  import PostCard from '$lib/components/PostCard.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import Seo from '$lib/components/Seo.svelte';
+  import BlogSidebar from '$lib/components/BlogSidebar.svelte';
   import { page } from '$app/stores';
   import { resolveBase, absUrl } from '$lib/seo.js';
   let { data } = $props();
-  const { article, related } = data;
+  const { article, recommended } = data;
 
   // 本文(HTML)の h2/h3 に id を付与し、目次(TOC)を生成する
   const processed = $derived(buildToc(article.body));
@@ -79,42 +79,35 @@
     </div>
   </div>
 
-  <div class="container body">
-    <nav class="crumb" aria-label="パンくずリスト">
-      <a href="/">Home</a><span class="sep">›</span><a href="/blog">blog</a><span class="sep">›</span><span class="cur">{article.category}</span>
-    </nav>
-
-    {#if processed.toc.length >= 2}
-      <nav class="toc" aria-label="目次">
-        <p class="toc-head">目次</p>
-        <ul class="toc-list">
-          {#each processed.toc as t}
-            <li class={t.level === 2 ? 'top' : 'sub'}><a href={`#${t.id}`}>{t.text}</a></li>
-          {/each}
-        </ul>
+  <div class="container layout">
+    <div class="main">
+      <nav class="crumb" aria-label="パンくずリスト">
+        <a href="/">Home</a><span class="sep">›</span><a href="/blog">blog</a><span class="sep">›</span><span class="cur">{article.category}</span>
       </nav>
-    {/if}
 
-    {#if article.body}
-      <div class="content">{@html processed.html}</div>
-    {:else}
-      <p class="lead">{article.excerpt || '沖縄の魅力を現地編集部がお届けします。'}</p>
-    {/if}
+      {#if processed.toc.length >= 2}
+        <nav class="toc" aria-label="目次">
+          <p class="toc-head">目次</p>
+          <ul class="toc-list">
+            {#each processed.toc as t}
+              <li class={t.level === 2 ? 'top' : 'sub'}><a href={`#${t.id}`}>{t.text}</a></li>
+            {/each}
+          </ul>
+        </nav>
+      {/if}
 
-    <a class="back" href="/blog"><Icon name="arrow" size={18} /> 記事一覧へ戻る</a>
+      {#if article.body}
+        <div class="content">{@html processed.html}</div>
+      {:else}
+        <p class="lead">{article.excerpt || '沖縄の魅力を現地編集部がお届けします。'}</p>
+      {/if}
+
+      <a class="back" href="/blog"><Icon name="arrow" size={18} /> 記事一覧へ戻る</a>
+    </div>
+
+    <BlogSidebar {recommended} />
   </div>
 </article>
-
-<section class="section section--soft">
-  <div class="container">
-    <h2 class="rel-title">関連記事</h2>
-    <div class="grid">
-      {#each related as post}
-        <PostCard {post} />
-      {/each}
-    </div>
-  </div>
-</section>
 
 <style>
   .hero {
@@ -148,10 +141,17 @@
     font-family: var(--font-en);
     opacity: 0.9;
   }
-  .body {
-    max-width: 760px;
+  /* 本文＋右サイドバーの2カラム（本番 hakotravel.com と同構成） */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 56px;
+    align-items: start;
     padding-top: 56px;
     padding-bottom: 72px;
+  }
+  .main {
+    min-width: 0;
   }
 
   /* パンくず */
@@ -278,19 +278,11 @@
   .back :global(svg) {
     transform: rotate(180deg);
   }
-  .rel-title {
-    font-size: 1.3rem;
-    margin-bottom: 28px;
-    text-align: center;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 28px;
-  }
+
   @media (max-width: 900px) {
-    .grid {
+    .layout {
       grid-template-columns: 1fr;
+      gap: 48px;
     }
   }
 </style>

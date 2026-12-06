@@ -24,5 +24,17 @@ export async function load({ params }) {
     .order('published_at', { ascending: false })
     .limit(3);
 
-  return { article, related: (rel ?? []).map(toPost) };
+  // サイドバー RECOMMEND 用の最新記事（本番同様に最大5件）
+  const { data: rec } = await supabase
+    .from('posts')
+    .select('slug, title, cover_image, published_at, categories(name)')
+    .eq('is_published', true)
+    .order('published_at', { ascending: false })
+    .limit(5);
+
+  return {
+    article,
+    related: (rel ?? []).map(toPost),
+    recommended: (rec ?? []).map(toPost)
+  };
 }
