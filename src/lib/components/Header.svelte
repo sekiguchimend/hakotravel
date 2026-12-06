@@ -21,10 +21,6 @@
   let onHero = $derived(PHOTO_HERO.includes($page.url.pathname) && !scrolled);
 </script>
 
-<svelte:head>
-  <title>hakotravel｜沖縄の観光・グルメ・くらし情報メディア</title>
-</svelte:head>
-
 <header class="header" class:solid={!onHero} class:at-bottom={onHero} class:open>
   <div class="bar">
     <a class="logo" href="/" aria-label="hakotravel ホーム">
