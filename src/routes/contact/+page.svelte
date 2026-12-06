@@ -1,5 +1,6 @@
 <script>
   import { enhance } from '$app/forms';
+  import Seo from '$lib/components/Seo.svelte';
 
   let { form } = $props();
 
@@ -16,7 +17,10 @@
   ];
 </script>
 
-<svelte:head><title>contact｜hakotravel</title></svelte:head>
+<Seo
+  title="contact"
+  description="HAKO TRAVELへのお問い合わせ。掲載・取材のご依頼、タイアップ・広告のご相談、観光プロモーションのご相談はこちらのフォームからお気軽にどうぞ。"
+/>
 
 <div class="page">
   <div class="wrap">

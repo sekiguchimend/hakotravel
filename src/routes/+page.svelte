@@ -4,11 +4,14 @@
   import PostCard from '$lib/components/PostCard.svelte';
   import ShopCard from '$lib/components/ShopCard.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import Seo from '$lib/components/Seo.svelte';
   import { featured } from '$lib/data.js';
 
   let { data } = $props();
   const { posts, shops } = data;
 </script>
+
+<Seo path="/" />
 
 <Hero />
 

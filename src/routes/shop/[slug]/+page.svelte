@@ -1,8 +1,51 @@
 <script>
   import ShopCard from '$lib/components/ShopCard.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+  import { page } from '$app/stores';
+  import { resolveBase, absUrl } from '$lib/seo.js';
   let { data } = $props();
   const { shop, others } = data;
+
+  const description = $derived(
+    shop.description || `${shop.name}（${shop.area}）｜沖縄のおすすめ店舗情報 HAKO TRAVEL`
+  );
+
+  const jsonld = $derived.by(() => {
+    const base = resolveBase($page.url.origin);
+    const pageUrl = absUrl($page.url.pathname, base);
+    return [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Restaurant',
+        name: shop.name,
+        description,
+        image: absUrl(shop.image, base),
+        url: pageUrl,
+        servesCuisine: shop.genre || undefined,
+        priceRange: shop.budget || undefined,
+        openingHours: shop.hours || undefined,
+        address: shop.address
+          ? {
+              '@type': 'PostalAddress',
+              streetAddress: shop.address,
+              addressLocality: shop.area || undefined,
+              addressRegion: '沖縄県',
+              addressCountry: 'JP'
+            }
+          : undefined
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: absUrl('/', base) },
+          { '@type': 'ListItem', position: 2, name: 'shop introduction', item: absUrl('/shop', base) },
+          { '@type': 'ListItem', position: 3, name: shop.name, item: pageUrl }
+        ]
+      }
+    ];
+  });
 
   // DBにある項目だけを店舗情報として表示（未設定の行は出さない）
   const info = [
@@ -16,7 +59,7 @@
   ].filter(([, v]) => v);
 </script>
 
-<svelte:head><title>{shop.name}｜hakotravel</title></svelte:head>
+<Seo title={shop.name} {description} image={shop.image} type="article" {jsonld} />
 
 <div class="hero">
   <img src={shop.image} alt="" class="bg" />

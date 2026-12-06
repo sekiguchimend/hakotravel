@@ -1,5 +1,4 @@
 import { supabase } from '$lib/supabase.js';
-import { shops } from '$lib/data.js';
 
 // 静的ページ（更新頻度・優先度の目安つき）
 const STATIC_ROUTES = [
@@ -48,9 +47,18 @@ export async function GET({ url, setHeaders }) {
     );
   }
 
-  // 店舗紹介ページ
-  for (const s of shops) {
-    entries.push(urlEntry(`${base}/shop/${s.slug}`, { changefreq: 'monthly', priority: '0.6' }));
+  // 店舗紹介ページ（公開のみ・DBから取得）
+  const { data: shops } = await supabase
+    .from('shops')
+    .select('slug, updated_at')
+    .eq('is_published', true)
+    .order('sort_order', { ascending: true });
+
+  for (const s of shops ?? []) {
+    const lastmod = String(s.updated_at ?? '').slice(0, 10) || undefined;
+    entries.push(
+      urlEntry(`${base}/shop/${s.slug}`, { lastmod, changefreq: 'monthly', priority: '0.6' })
+    );
   }
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>

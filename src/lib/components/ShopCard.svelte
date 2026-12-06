@@ -7,7 +7,7 @@
   <a href={`/shop/${shop.slug}`} class="media">
     <img src={shop.image} alt={shop.name} loading="lazy" />
     <span class="ov">
-      <span class="name">{shop.name}</span>
+      <h3 class="name">{shop.name}</h3>
       <span class="area"><Icon name="pin" size={13} /> {shop.area}</span>
     </span>
   </a>
@@ -57,6 +57,7 @@
     gap: 6px;
   }
   .name {
+    margin: 0;
     font-size: 1.05rem;
     font-weight: 700;
     line-height: 1.4;

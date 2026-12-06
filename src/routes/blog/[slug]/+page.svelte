@@ -1,11 +1,53 @@
 <script>
   import PostCard from '$lib/components/PostCard.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+  import { page } from '$app/stores';
+  import { resolveBase, absUrl } from '$lib/seo.js';
   let { data } = $props();
   const { article, related } = data;
+
+  const description = $derived(article.excerpt || `${article.title}｜沖縄の観光・グルメ情報メディア HAKO TRAVEL`);
+
+  const jsonld = $derived.by(() => {
+    const base = resolveBase($page.url.origin);
+    const pageUrl = absUrl($page.url.pathname, base);
+    const iso = String(article.date || '').replaceAll('.', '-');
+    return [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: article.title,
+        description,
+        image: absUrl(article.image, base),
+        datePublished: iso || undefined,
+        dateModified: iso || undefined,
+        author: { '@type': 'Organization', name: 'hakotravel' },
+        publisher: {
+          '@type': 'Organization',
+          name: 'hakotravel',
+          logo: {
+            '@type': 'ImageObject',
+            url: absUrl('/hakotravel.com/wp-content/uploads/2024/04/logo-1-1.png', base)
+          }
+        },
+        mainEntityOfPage: pageUrl,
+        articleSection: article.category || undefined
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: absUrl('/', base) },
+          { '@type': 'ListItem', position: 2, name: 'blog', item: absUrl('/blog', base) },
+          { '@type': 'ListItem', position: 3, name: article.title, item: pageUrl }
+        ]
+      }
+    ];
+  });
 </script>
 
-<svelte:head><title>{article.title}｜hakotravel</title></svelte:head>
+<Seo title={article.title} {description} image={article.image} type="article" {jsonld} />
 
 <article class="post">
   <div class="hero">

@@ -1,5 +1,6 @@
 <script>
   import { enhance } from '$app/forms';
+  import Seo from '$lib/components/Seo.svelte';
 
   let { form } = $props();
 
@@ -11,7 +12,10 @@
   const interests = ['観光プロモーション', '広告・PR', 'Touch Gate', 'e-SIM事業', '媒体資料', 'その他'];
 </script>
 
-<svelte:head><title>white paper｜hakotravel</title></svelte:head>
+<Seo
+  title="white paper"
+  description="HAKO TRAVELのホワイトペーパー（媒体資料）ダウンロード。沖縄でのインバウンド集客・広告出稿をご検討の方へ、サービス資料をご用意しています。"
+/>
 
 <div class="page">
   <div class="wrap">

@@ -2,17 +2,21 @@
   import PageHeader from '$lib/components/PageHeader.svelte';
   import SectionHeading from '$lib/components/SectionHeading.svelte';
   import ShopCard from '$lib/components/ShopCard.svelte';
+  import Seo from '$lib/components/Seo.svelte';
 
   let { data } = $props();
   const shops = $derived(data.shops);
 </script>
 
-<svelte:head><title>shop introduction｜hakotravel</title></svelte:head>
+<Seo
+  title="shop introduction"
+  description="沖縄・那覇を中心としたおすすめ店舗紹介。沖縄そば・カフェ・焼肉・せんべろなど、現地編集部が実際に訪れた厳選グルメスポットをご案内します。"
+/>
 <PageHeader en="shop introduction" jp="お店紹介" image="/hakotravel.com/wp-content/uploads/2024/05/IMG_9471.jpeg" />
 
 <section class="section">
   <div class="container">
-    <nav class="crumb"><a href="/">Home</a> <span>›</span> shop introduction</nav>
+    <nav class="crumb" aria-label="パンくずリスト"><a href="/">Home</a> <span>›</span> shop introduction</nav>
     <SectionHeading en="RECOMMENDED STORES" jp="おすすめ店舗" align="left" />
     {#if shops.length}
       <div class="grid">

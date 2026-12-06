@@ -1,6 +1,7 @@
 <script>
   import PageHeader from '$lib/components/PageHeader.svelte';
   import SectionHeading from '$lib/components/SectionHeading.svelte';
+  import Seo from '$lib/components/Seo.svelte';
 
   const U = '/hakotravel.com/wp-content/uploads/';
 
@@ -47,7 +48,10 @@
   ];
 </script>
 
-<svelte:head><title>service｜hakotravel</title></svelte:head>
+<Seo
+  title="service"
+  description="HAKO TRAVELのサービス紹介。集客支援「Touch Gate」、広告・宣伝・PR、台湾e-SIM事業など、沖縄のインバウンド集客を支援するサービスと料金プランをご案内します。"
+/>
 <PageHeader en="service" jp="サービス" image={U + '2024/12/okinawa-1-e1735232169635.jpg'} />
 
 <div class="page">

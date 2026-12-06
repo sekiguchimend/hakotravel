@@ -1,6 +1,7 @@
 <script>
   import PageHeader from '$lib/components/PageHeader.svelte';
   import SectionHeading from '$lib/components/SectionHeading.svelte';
+  import Seo from '$lib/components/Seo.svelte';
 
   const U = '/hakotravel.com/wp-content/uploads/';
 
@@ -44,7 +45,10 @@
   ];
 </script>
 
-<svelte:head><title>company｜hakotravel</title></svelte:head>
+<Seo
+  title="company"
+  description="合同会社HAKO TRAVELの会社紹介。沖縄の観光・文化・自然を未来へつなぐ私たちのビジョン・ミッション・バリュー・会社概要・沿革をご覧いただけます。"
+/>
 <PageHeader en="company" jp="会社紹介" image={U + '2024/12/okinawa-3-e1735232032498.jpg'} />
 
 <div class="page">
@@ -58,7 +62,7 @@
     </aside>
 
     <div class="content">
-      <nav class="crumb"><a href="/">Home</a> <span>›</span> company</nav>
+      <nav class="crumb" aria-label="パンくずリスト"><a href="/">Home</a> <span>›</span> company</nav>
 
       <!-- VISION : テキストボックス左 / 画像右 -->
       <section id="vision" class="block">
