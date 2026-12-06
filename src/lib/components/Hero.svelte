@@ -2,12 +2,14 @@
   // 実サイトと同一構成: 背景動画 ＋ タイトル画像(LOST IN RYUKYU CULTURE) ＋ スクロール
   // 日本語コピー・縦書き・右下キャプションは動画側に含まれているため重ねない。
   const video = '/hakotravel.com/wp-content/uploads/2025/04/hakotravel.mp4';
+  // 動画の1フレーム目。読み込み中でも一瞬で絵が出るようにして体感ラグを消す。
+  const poster = '/hakotravel.com/wp-content/uploads/2025/04/hakotravel-poster.jpg';
   const titleImg = '/hakotravel.com/wp-content/uploads/2025/06/FV画像_hakotravel様_20250501_PC用FV.png';
 </script>
 
 <section class="hero">
   <div class="background-video">
-    <video src={video} autoplay muted loop playsinline></video>
+    <video src={video} {poster} autoplay muted loop playsinline preload="auto"></video>
   </div>
 
   <div class="mv-txt">

@@ -22,6 +22,24 @@ export function toPost(row) {
   };
 }
 
+// 店舗レコードを画面側で使いやすい形に整形する
+export function toShop(row) {
+  return {
+    slug: row.slug,
+    name: row.name,
+    genre: row.genre ?? '',
+    area: row.area ?? '',
+    description: row.description ?? '',
+    body: row.body ?? '',
+    image: row.image ?? '/mock/shop-1.svg',
+    hours: row.hours ?? null,
+    closed: row.closed ?? null,
+    budget: row.budget ?? null,
+    seats: row.seats ?? null,
+    address: row.address ?? null
+  };
+}
+
 // '2026-11-28' → '2026.11.28'
 export function formatDate(value) {
   if (!value) return '';

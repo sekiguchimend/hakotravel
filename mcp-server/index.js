@@ -299,6 +299,198 @@ server.tool(
   }
 );
 
+// ============================================================
+//  店舗（お店紹介） public.shops
+// ============================================================
+
+const SHOP_COLUMNS =
+  'id, slug, name, genre, area, description, body, image, hours, closed, budget, seats, address, is_published, sort_order, updated_at';
+
+// 9. 店舗一覧
+server.tool(
+  'list_shops',
+  '店舗（お店紹介）の一覧を取得する（非公開も含む）。',
+  {
+    only_published: z.boolean().optional().describe('true で公開中のみ'),
+    only_hidden: z.boolean().optional().describe('true で非公開のみ'),
+    limit: z.number().int().optional().describe('最大件数（既定50）')
+  },
+  async ({ only_published, only_hidden, limit }) => {
+    let q = supabase
+      .from('shops')
+      .select('slug, name, genre, area, is_published, sort_order, updated_at')
+      .order('sort_order', { ascending: true })
+      .limit(limit ?? 50);
+    if (only_published) q = q.eq('is_published', true);
+    if (only_hidden) q = q.eq('is_published', false);
+    const { data, error } = await q;
+    if (error) return fail(error.message);
+    return ok(data);
+  }
+);
+
+// 10. 店舗取得
+server.tool(
+  'get_shop',
+  'スラッグを指定して店舗を1件取得する。',
+  { slug: z.string().describe('店舗のスラッグ') },
+  async ({ slug }) => {
+    const { data, error } = await supabase
+      .from('shops')
+      .select(SHOP_COLUMNS)
+      .eq('slug', slug)
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!data) return fail(`slug "${slug}" の店舗が見つかりません。`);
+    return ok(data);
+  }
+);
+
+// 11. 店舗作成
+server.tool(
+  'create_shop',
+  '店舗（お店紹介）を新規作成する。body は任意でHTMLの詳細本文。',
+  {
+    name: z.string().describe('店名'),
+    slug: z.string().optional().describe('スラッグ（未指定ならタイトルから自動生成）'),
+    genre: z.string().optional().describe('ジャンル（例: 沖縄そば）'),
+    area: z.string().optional().describe('エリア（例: 那覇・牧志）'),
+    description: z.string().optional().describe('カード・リード用の短い紹介文'),
+    body: z.string().optional().describe('詳細本文（HTML、任意）'),
+    image: z.string().optional().describe('カバー画像のURL/パス'),
+    hours: z.string().optional().describe('営業時間'),
+    closed: z.string().optional().describe('定休日'),
+    budget: z.string().optional().describe('予算'),
+    seats: z.string().optional().describe('席数'),
+    address: z.string().optional().describe('住所'),
+    is_published: z.boolean().optional().describe('公開するか（既定: 公開=true）'),
+    sort_order: z.number().int().optional().describe('並び順（小さいほど先頭）')
+  },
+  async (args) => {
+    const slug = args.slug?.trim() || slugify(args.name);
+    const row = {
+      slug,
+      name: args.name,
+      genre: args.genre ?? '',
+      area: args.area ?? '',
+      description: args.description ?? '',
+      body: args.body ?? '',
+      image: args.image ?? '/mock/shop-1.svg',
+      hours: args.hours ?? null,
+      closed: args.closed ?? null,
+      budget: args.budget ?? null,
+      seats: args.seats ?? null,
+      address: args.address ?? null,
+      is_published: args.is_published ?? true,
+      sort_order: args.sort_order ?? 0
+    };
+    const { data, error } = await supabase
+      .from('shops')
+      .insert(row)
+      .select(SHOP_COLUMNS)
+      .single();
+    if (error) return fail(error.message);
+    return ok({ message: '店舗を作成しました。', shop: data });
+  }
+);
+
+// 12. 店舗更新
+server.tool(
+  'update_shop',
+  'スラッグで店舗を指定し、渡したフィールドのみ更新する。',
+  {
+    slug: z.string().describe('更新対象の店舗スラッグ'),
+    name: z.string().optional(),
+    new_slug: z.string().optional().describe('スラッグ自体を変更する場合の新スラッグ'),
+    genre: z.string().optional(),
+    area: z.string().optional(),
+    description: z.string().optional(),
+    body: z.string().optional().describe('詳細本文（HTML）'),
+    image: z.string().optional(),
+    hours: z.string().optional(),
+    closed: z.string().optional(),
+    budget: z.string().optional(),
+    seats: z.string().optional(),
+    address: z.string().optional(),
+    is_published: z.boolean().optional(),
+    sort_order: z.number().int().optional()
+  },
+  async (args) => {
+    const patch = {};
+    for (const k of [
+      'name', 'genre', 'area', 'description', 'body', 'image',
+      'hours', 'closed', 'budget', 'seats', 'address', 'is_published', 'sort_order'
+    ]) {
+      if (args[k] !== undefined) patch[k] = args[k];
+    }
+    if (args.new_slug !== undefined) patch.slug = args.new_slug;
+    if (Object.keys(patch).length === 0) return fail('更新する項目がありません。');
+
+    const { data, error } = await supabase
+      .from('shops')
+      .update(patch)
+      .eq('slug', args.slug)
+      .select(SHOP_COLUMNS)
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!data) return fail(`slug "${args.slug}" の店舗が見つかりません。`);
+    return ok({ message: '店舗を更新しました。', shop: data });
+  }
+);
+
+// 13. 店舗 公開 / 非公開
+server.tool(
+  'publish_shop',
+  '店舗を公開する（is_published=true）。',
+  { slug: z.string().describe('店舗スラッグ') },
+  async ({ slug }) => {
+    const { data, error } = await supabase
+      .from('shops')
+      .update({ is_published: true })
+      .eq('slug', slug)
+      .select('slug, name, is_published')
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!data) return fail(`slug "${slug}" の店舗が見つかりません。`);
+    return ok({ message: '店舗を公開しました。', shop: data });
+  }
+);
+
+server.tool(
+  'unpublish_shop',
+  '店舗を非公開にする（is_published=false）。',
+  { slug: z.string().describe('店舗スラッグ') },
+  async ({ slug }) => {
+    const { data, error } = await supabase
+      .from('shops')
+      .update({ is_published: false })
+      .eq('slug', slug)
+      .select('slug, name, is_published')
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!data) return fail(`slug "${slug}" の店舗が見つかりません。`);
+    return ok({ message: '店舗を非公開にしました。', shop: data });
+  }
+);
+
+// 14. 店舗削除
+server.tool(
+  'delete_shop',
+  '店舗を削除する。元に戻せないので注意。',
+  { slug: z.string().describe('削除する店舗スラッグ') },
+  async ({ slug }) => {
+    const { data, error } = await supabase
+      .from('shops')
+      .delete()
+      .eq('slug', slug)
+      .select('slug, name')
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!data) return fail(`slug "${slug}" の店舗が見つかりません。`);
+    return ok({ message: '店舗を削除しました。', shop: data });
+  }
+);
+
 // ---- 起動 ----
 const transport = new StdioServerTransport();
 await server.connect(transport);

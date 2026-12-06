@@ -1,8 +1,27 @@
-import { shops } from '$lib/data.js';
+import { error } from '@sveltejs/kit';
+import { supabase, toShop } from '$lib/supabase.js';
 
-export function load({ params }) {
-  const base = params.slug.replace(/-2$/, '');
-  const shop = shops.find((s) => s.slug === base) ?? shops[0];
-  const others = shops.filter((s) => s.slug !== shop.slug).slice(0, 3);
-  return { shop, others };
+export async function load({ params }) {
+  const { data: row, error: err } = await supabase
+    .from('shops')
+    .select('slug, name, genre, area, description, body, image, hours, closed, budget, seats, address')
+    .eq('slug', params.slug)
+    .eq('is_published', true)
+    .maybeSingle();
+
+  if (err || !row) {
+    throw error(404, 'お店が見つかりませんでした');
+  }
+
+  const shop = toShop(row);
+
+  const { data: rel } = await supabase
+    .from('shops')
+    .select('slug, name, genre, area, description, image')
+    .eq('is_published', true)
+    .neq('slug', params.slug)
+    .order('sort_order', { ascending: true })
+    .limit(3);
+
+  return { shop, others: (rel ?? []).map(toShop) };
 }

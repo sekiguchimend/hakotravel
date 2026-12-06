@@ -4,10 +4,10 @@
   import PostCard from '$lib/components/PostCard.svelte';
   import ShopCard from '$lib/components/ShopCard.svelte';
   import Icon from '$lib/components/Icon.svelte';
-  import { shops, featured } from '$lib/data.js';
+  import { featured } from '$lib/data.js';
 
   let { data } = $props();
-  const { posts } = data;
+  const { posts, shops } = data;
 </script>
 
 <Hero />

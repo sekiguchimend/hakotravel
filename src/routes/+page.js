@@ -1,7 +1,7 @@
-import { supabase, toPost } from '$lib/supabase.js';
+import { supabase, toPost, toShop } from '$lib/supabase.js';
 
 export async function load() {
-  const [recent, feat] = await Promise.all([
+  const [recent, feat, shopRows] = await Promise.all([
     supabase
       .from('posts')
       .select('slug, title, excerpt, cover_image, published_at, categories(name)')
@@ -15,7 +15,13 @@ export async function load() {
       .eq('is_published', true)
       .eq('is_featured', true)
       .order('published_at', { ascending: false })
-      .limit(3)
+      .limit(3),
+    supabase
+      .from('shops')
+      .select('slug, name, genre, area, description, image')
+      .eq('is_published', true)
+      .order('sort_order', { ascending: true })
+      .limit(8)
   ]);
 
   const posts = (recent.data ?? []).map(toPost);
@@ -23,6 +29,7 @@ export async function load() {
     const p = toPost(row);
     return { slug: p.slug, title: p.title, image: p.image, label: p.category };
   });
+  const shops = (shopRows.data ?? []).map(toShop);
 
-  return { posts, featured };
+  return { posts, featured, shops };
 }

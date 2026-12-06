@@ -4,14 +4,16 @@
   let { data } = $props();
   const { shop, others } = data;
 
+  // DBにある項目だけを店舗情報として表示（未設定の行は出さない）
   const info = [
     ['ジャンル', shop.genre],
     ['エリア', shop.area],
-    ['営業時間', '11:00 - 22:00（L.O. 21:30）'],
-    ['定休日', '水曜日'],
-    ['予算', '〜 ¥2,000'],
-    ['席数', '28席（カウンター / テーブル）']
-  ];
+    ['営業時間', shop.hours],
+    ['定休日', shop.closed],
+    ['予算', shop.budget],
+    ['席数', shop.seats],
+    ['住所', shop.address]
+  ].filter(([, v]) => v);
 </script>
 
 <svelte:head><title>{shop.name}｜hakotravel</title></svelte:head>
@@ -31,11 +33,15 @@
     <div class="main">
       <h2 class="label">お店について</h2>
       <p class="desc">{shop.description}</p>
-      <p>
-        地元の食材にこだわり、一品一品ていねいに仕上げています。旅の途中にふらりと立ち寄っても、
-        ゆっくり過ごせる落ち着いた雰囲気。沖縄ならではの味を、ぜひ現地で味わってみてください。
-      </p>
-      <img src={shop.image} alt="" class="photo" />
+      {#if shop.body}
+        <div class="content">{@html shop.body}</div>
+      {:else}
+        <p>
+          地元の食材にこだわり、一品一品ていねいに仕上げています。旅の途中にふらりと立ち寄っても、
+          ゆっくり過ごせる落ち着いた雰囲気。沖縄ならではの味を、ぜひ現地で味わってみてください。
+        </p>
+        <img src={shop.image} alt="" class="photo" />
+      {/if}
       <a class="back" href="/shop"><Icon name="arrow" size={18} /> お店一覧へ戻る</a>
     </div>
 
@@ -123,6 +129,29 @@
     width: 100%;
     border-radius: var(--radius);
     margin: 28px 0;
+  }
+  .content :global(h2) {
+    font-size: 1.2rem;
+    color: var(--dark);
+    margin: 32px 0 14px;
+    padding-left: 12px;
+    border-left: 3px solid var(--heading);
+  }
+  .content :global(p) {
+    line-height: 2;
+    color: var(--ink-soft);
+    margin-bottom: 16px;
+  }
+  .content :global(ul) {
+    color: var(--ink-soft);
+    line-height: 2;
+    padding-left: 22px;
+    margin-bottom: 16px;
+  }
+  .content :global(img) {
+    width: 100%;
+    border-radius: var(--radius);
+    margin: 24px 0;
   }
   .back {
     display: inline-flex;

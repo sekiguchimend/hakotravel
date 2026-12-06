@@ -2,7 +2,9 @@
   import PageHeader from '$lib/components/PageHeader.svelte';
   import SectionHeading from '$lib/components/SectionHeading.svelte';
   import ShopCard from '$lib/components/ShopCard.svelte';
-  import { shops } from '$lib/data.js';
+
+  let { data } = $props();
+  const shops = $derived(data.shops);
 </script>
 
 <svelte:head><title>shop introduction｜hakotravel</title></svelte:head>
@@ -12,11 +14,15 @@
   <div class="container">
     <nav class="crumb"><a href="/">Home</a> <span>›</span> shop introduction</nav>
     <SectionHeading en="RECOMMENDED STORES" jp="おすすめ店舗" align="left" />
-    <div class="grid">
-      {#each shops as shop (shop.slug)}
-        <ShopCard {shop} />
-      {/each}
-    </div>
+    {#if shops.length}
+      <div class="grid">
+        {#each shops as shop (shop.slug)}
+          <ShopCard {shop} />
+        {/each}
+      </div>
+    {:else}
+      <p class="empty">お店がまだ登録されていません。</p>
+    {/if}
   </div>
 </section>
 
@@ -36,6 +42,11 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 32px 26px;
+  }
+  .empty {
+    text-align: center;
+    color: var(--ink-soft);
+    padding: 40px 0;
   }
   @media (max-width: 1000px) {
     .grid {
