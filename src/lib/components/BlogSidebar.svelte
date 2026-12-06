@@ -40,7 +40,7 @@
     <h3 class="widget-title">TAG</h3>
     <p class="tag-cloud">
       {#each tagCloud as name}
-        <a href="/blog" class="tag">{name}</a>
+        <a href={`/tag/${encodeURIComponent(name)}`} class="tag">{name}</a>
       {/each}
     </p>
   </section>

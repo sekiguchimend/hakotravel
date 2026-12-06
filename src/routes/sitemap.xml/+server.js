@@ -1,4 +1,5 @@
 import { supabase } from '$lib/supabase.js';
+import { tagPosts } from '$lib/tags.js';
 
 // 静的ページ（更新頻度・優先度の目安つき）
 const STATIC_ROUTES = [
@@ -58,6 +59,13 @@ export async function GET({ url, setHeaders }) {
     const lastmod = String(s.updated_at ?? '').slice(0, 10) || undefined;
     entries.push(
       urlEntry(`${base}/shop/${s.slug}`, { lastmod, changefreq: 'monthly', priority: '0.6' })
+    );
+  }
+
+  // タグページ（記事が紐づくタグのみ）
+  for (const tag of Object.keys(tagPosts)) {
+    entries.push(
+      urlEntry(`${base}/tag/${encodeURIComponent(tag)}`, { changefreq: 'weekly', priority: '0.4' })
     );
   }
 
