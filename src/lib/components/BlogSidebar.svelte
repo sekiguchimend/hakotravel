@@ -1,6 +1,6 @@
 <script>
   // 本番 hakotravel.com の記事右サイドバー（PRバナー → RECOMMEND → TAG）を再現する。
-  import { prBanners, tagCloud, tagFontPt } from '$lib/blogSidebar.js';
+  import { prBanners, tagCloud } from '$lib/blogSidebar.js';
   let { recommended = [] } = $props();
 </script>
 
@@ -39,36 +39,47 @@
   <section class="widget">
     <h3 class="widget-title">TAG</h3>
     <p class="tag-cloud">
-      {#each tagCloud as [name, count]}
-        <a href="/blog" class="tag" style={`font-size:${tagFontPt(count)}pt`}>{name}</a>
+      {#each tagCloud as name}
+        <a href="/blog" class="tag">{name}</a>
       {/each}
     </p>
   </section>
 </aside>
 
 <style>
+  /* 本番 xtn2 テーマのサイドバー配色 */
   .sidebar {
     display: flex;
     flex-direction: column;
-    gap: 36px;
+    gap: 44px;
+    position: sticky;
+    top: 90px;
   }
   .widget {
     margin: 0;
   }
+  .widget--banner {
+    overflow: hidden;
+    border-radius: var(--radius);
+  }
   .widget--banner img {
     width: 100%;
     height: auto;
-    border-radius: var(--radius);
     display: block;
+    transition: transform 0.5s ease;
   }
+  .widget--banner a:hover img {
+    transform: scale(1.12);
+  }
+
   .widget-title {
     font-family: var(--font-en);
-    font-size: 1rem;
-    letter-spacing: 0.14em;
-    color: var(--heading);
+    font-size: 1.05rem;
+    letter-spacing: 0.1em;
+    color: #214783;
     padding-bottom: 12px;
-    margin-bottom: 18px;
-    border-bottom: 2px solid var(--heading);
+    margin: 0 0 20px;
+    border-bottom: 1px solid #999;
   }
 
   /* RECOMMEND */
@@ -78,14 +89,14 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 20px;
   }
   .rec-item {
     display: grid;
-    grid-template-columns: 96px 1fr;
+    grid-template-columns: 100px 1fr;
     gap: 12px;
     align-items: center;
-    color: var(--ink);
+    color: #1a1a1a;
   }
   .rec-thumb {
     display: block;
@@ -97,30 +108,41 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+  .rec-item:hover .rec-thumb img {
+    transform: scale(1.12);
   }
   .rec-title {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     line-height: 1.6;
     font-weight: 500;
   }
   .rec-item:hover .rec-title {
-    color: var(--heading);
+    color: #00245c;
   }
 
-  /* TAG クラウド */
+  /* TAG クラウド（本番は全タグ 16px 均一・色 #1a1a1a） */
   .tag-cloud {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 10px;
+    gap: 8px 10px;
     margin: 0;
-    line-height: 1.6;
+    line-height: 1.7;
   }
   .tag {
-    color: var(--ink-soft);
+    font-size: 16px;
+    color: #1a1a1a;
     white-space: nowrap;
   }
   .tag:hover {
-    color: var(--heading);
+    color: #951f5e;
     text-decoration: underline;
+  }
+
+  @media (max-width: 900px) {
+    .sidebar {
+      position: static;
+    }
   }
 </style>
