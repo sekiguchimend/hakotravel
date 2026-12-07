@@ -1,6 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { supabase, toPost } from '$lib/supabase.js';
 
+// ISR: ページをキャッシュし、最大60秒ごとに再生成して新着記事を反映する
+export const config = { isr: { expiration: 60 } };
+
 export async function load({ params }) {
   const { data: row, error: err } = await supabase
     .from('posts')

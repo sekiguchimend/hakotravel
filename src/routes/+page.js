@@ -1,5 +1,8 @@
 import { supabase, toPost, toShop } from '$lib/supabase.js';
 
+// ISR: ページをキャッシュし、最大60秒ごとに再生成して新着記事を反映する
+export const config = { isr: { expiration: 60 } };
+
 export async function load() {
   const [recent, feat, shopRows] = await Promise.all([
     supabase
