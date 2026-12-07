@@ -150,20 +150,18 @@
     font-size: 0.72rem;
     letter-spacing: 0.08em;
     line-height: 1;
-    opacity: 0.92;
   }
   .lang-switch .lang-opt {
     padding: 6px 11px;
     color: currentColor;
-    transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
-    opacity: 0.75;
+    transition: background 0.2s ease, color 0.2s ease;
   }
-  .lang-switch .lang-opt:hover {
-    opacity: 1;
-  }
+  /* 現在の言語だけ背景で強調。切り替え先（非アクティブ）はフル表示のまま */
   .lang-switch .lang-opt.on {
     background: currentColor;
-    opacity: 1;
+  }
+  .lang-switch .lang-opt:not(.on):hover {
+    background: color-mix(in srgb, currentColor 16%, transparent);
   }
   /* 現在言語はヘッダー背景色で文字を抜く */
   .header.solid .lang-switch .lang-opt.on {
