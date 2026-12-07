@@ -6,28 +6,18 @@
 
   let { data } = $props();
   const posts = $derived(data.posts);
+  const page = $derived(data.page);
+  const totalPages = $derived(data.totalPages);
 
-  const cats = $derived(['すべて', ...new Set(posts.map((p) => p.category))]);
-  let active = $state('すべて');
-  const shown = $derived(active === 'すべて' ? posts : posts.filter((p) => p.category === active));
+  // 表示するページ番号（多すぎる場合は現在ページ周辺に省略）
+  const pageNumbers = $derived(
+    Array.from({ length: totalPages }, (_, i) => i + 1).filter(
+      (n) => n === 1 || n === totalPages || Math.abs(n - page) <= 2
+    )
+  );
 
-  // ページネーション
-  const perPage = 9;
-  let page = $state(1);
-  const totalPages = $derived(Math.max(1, Math.ceil(shown.length / perPage)));
-  const paged = $derived(shown.slice((page - 1) * perPage, page * perPage));
-  const pageNumbers = $derived(Array.from({ length: totalPages }, (_, i) => i + 1));
-
-  function selectCat(c) {
-    active = c;
-    page = 1;
-  }
-
-  function goto(p) {
-    page = Math.min(Math.max(1, p), totalPages);
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+  function href(n) {
+    return n <= 1 ? '/blog' : `/blog?page=${n}`;
   }
 </script>
 
@@ -41,25 +31,38 @@
   <div class="container">
     <nav class="crumb" aria-label="パンくずリスト"><a href="/">Home</a> <span>›</span> blog</nav>
     <SectionHeading en="BLOG" jp="記事一覧" align="left" />
-    <div class="filter">
-      {#each cats as c}
-        <button class="chip" class:on={active === c} onclick={() => selectCat(c)}>{c}</button>
-      {/each}
-    </div>
-    {#if shown.length}
+
+    {#if posts.length}
       <div class="grid">
-        {#each paged as post (post.slug)}
+        {#each posts as post (post.slug)}
           <PostCard {post} />
         {/each}
       </div>
 
       {#if totalPages > 1}
         <nav class="pager" aria-label="ページ送り">
-          <button class="pbtn arrow" onclick={() => goto(page - 1)} disabled={page === 1} aria-label="前のページ">‹</button>
-          {#each pageNumbers as n}
-            <button class="pbtn" class:on={n === page} onclick={() => goto(n)} aria-current={n === page ? 'page' : undefined}>{n}</button>
+          {#if page > 1}
+            <a class="pbtn arrow" href={href(page - 1)} aria-label="前のページ" data-sveltekit-noscroll>‹</a>
+          {:else}
+            <span class="pbtn arrow disabled" aria-hidden="true">‹</span>
+          {/if}
+
+          {#each pageNumbers as n, i}
+            {#if i > 0 && n - pageNumbers[i - 1] > 1}
+              <span class="dots">…</span>
+            {/if}
+            {#if n === page}
+              <span class="pbtn on" aria-current="page">{n}</span>
+            {:else}
+              <a class="pbtn" href={href(n)}>{n}</a>
+            {/if}
           {/each}
-          <button class="pbtn arrow" onclick={() => goto(page + 1)} disabled={page === totalPages} aria-label="次のページ">›</button>
+
+          {#if page < totalPages}
+            <a class="pbtn arrow" href={href(page + 1)} aria-label="次のページ" data-sveltekit-noscroll>›</a>
+          {:else}
+            <span class="pbtn arrow disabled" aria-hidden="true">›</span>
+          {/if}
         </nav>
       {/if}
     {:else}
@@ -80,29 +83,6 @@
   .crumb span {
     margin: 0 6px;
   }
-  .filter {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 40px;
-  }
-  .chip {
-    border: 1px solid var(--line);
-    background: transparent;
-    padding: 8px 20px;
-    border-radius: 999px;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 0.84rem;
-    color: var(--ink-soft);
-    transition: all 0.2s ease;
-  }
-  .chip.on,
-  .chip:hover {
-    background: var(--heading);
-    color: #fff;
-    border-color: var(--heading);
-  }
   .grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -119,21 +99,24 @@
     align-items: center;
     gap: 8px;
     margin-top: 56px;
+    flex-wrap: wrap;
   }
   .pbtn {
     min-width: 40px;
     height: 40px;
     padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 1px solid var(--line);
     background: transparent;
     color: var(--ink-soft);
     border-radius: 6px;
-    cursor: pointer;
     font-family: var(--font-en);
     font-size: 0.9rem;
     transition: all 0.2s ease;
   }
-  .pbtn:hover:not(:disabled) {
+  a.pbtn:hover {
     border-color: var(--heading);
     color: var(--heading);
   }
@@ -145,9 +128,13 @@
   .pbtn.arrow {
     font-size: 1.1rem;
   }
-  .pbtn:disabled {
+  .pbtn.disabled {
     opacity: 0.4;
     cursor: not-allowed;
+  }
+  .dots {
+    color: var(--ink-soft);
+    padding: 0 2px;
   }
   @media (max-width: 1000px) {
     .grid {

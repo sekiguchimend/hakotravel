@@ -16,7 +16,7 @@ export function toPost(row) {
     title: row.title,
     excerpt: row.excerpt ?? '',
     body: row.body ?? '',
-    category: row.categories?.name ?? 'お知らせ',
+    category: row.categories?.name ?? row.category_label ?? 'お知らせ',
     image: row.cover_image ?? '/mock/post-1.svg',
     date: formatDate(row.published_at)
   };
