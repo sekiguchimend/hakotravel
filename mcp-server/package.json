@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "hakotravel のブログ記事を Supabase に投稿・管理する MCP サーバー",
+  "description": "hakotravel のブログ記事を Supabase に投稿・管理する MCP サーバー（Streamable HTTP）",
   "bin": {
     "hakotravel-blog-mcp": "index.js"
   },
@@ -11,8 +11,9 @@
     "start": "node index.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@supabase/supabase-js": "^2.120.0",
+    "express": "^5.3.0",
     "zod": "^3.23.8"
   }
 }

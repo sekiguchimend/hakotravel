@@ -5,13 +5,22 @@
  * hakotravel サイトのブログ記事（Supabase の public.posts / public.categories）を
  * 作成・更新・公開・削除するためのツールを提供する MCP サーバー。
  *
+ * トランスポート: Streamable HTTP（MCP 2025-03-26 仕様）。
+ *   エンドポイント: POST/GET/DELETE /mcp
+ *   セッションは mcp-session-id ヘッダで管理する（ステートフル）。
+ *
  * 必要な環境変数:
  *   SUPABASE_URL              … プロジェクトの API URL
  *   SUPABASE_SERVICE_ROLE_KEY … service_role キー（RLS をバイパスして書き込むため）
+ *   PORT                      … 待ち受けポート（既定 3000）
+ *   MCP_ALLOWED_HOSTS         … 任意。DNSリバインディング保護の許可ホスト（カンマ区切り）
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { createClient } from '@supabase/supabase-js';
+import { randomUUID } from 'node:crypto';
+import express from 'express';
 import { z } from 'zod';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -74,12 +83,13 @@ async function resolveCategoryId({ category_id, category_slug, category_name }) 
   return null;
 }
 
-// ---- MCP サーバー ----
+// ---- MCP サーバー（セッションごとに1インスタンス生成）----
 
-const server = new McpServer({
-  name: 'hakotravel-blog',
-  version: '1.0.0'
-});
+function createServer() {
+  const server = new McpServer({
+    name: 'hakotravel-blog',
+    version: '1.0.0'
+  });
 
 // 1. カテゴリ一覧
 server.tool(
@@ -491,7 +501,76 @@ server.tool(
   }
 );
 
-// ---- 起動 ----
-const transport = new StdioServerTransport();
-await server.connect(transport);
-console.error('hakotravel-blog MCP サーバーを起動しました。');
+  return server;
+}
+
+// ---- Streamable HTTP で起動 ----
+
+const PORT = Number(process.env.PORT) || 3000;
+const allowedHosts = (process.env.MCP_ALLOWED_HOSTS || '')
+  .split(',')
+  .map((h) => h.trim())
+  .filter(Boolean);
+
+// セッションID → トランスポート
+const transports = {};
+
+const app = express();
+app.use(express.json());
+
+// クライアント → サーバー（初期化・ツール呼び出し等）
+app.post('/mcp', async (req, res) => {
+  const sessionId = req.headers['mcp-session-id'];
+  let transport;
+
+  if (sessionId && transports[sessionId]) {
+    // 既存セッション
+    transport = transports[sessionId];
+  } else if (!sessionId && isInitializeRequest(req.body)) {
+    // 新規セッション（initialize リクエスト）
+    transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: () => randomUUID(),
+      enableDnsRebindingProtection: allowedHosts.length > 0,
+      allowedHosts: allowedHosts.length > 0 ? allowedHosts : undefined,
+      onsessioninitialized: (sid) => {
+        transports[sid] = transport;
+      }
+    });
+
+    transport.onclose = () => {
+      if (transport.sessionId) delete transports[transport.sessionId];
+    };
+
+    const server = createServer();
+    await server.connect(transport);
+  } else {
+    res.status(400).json({
+      jsonrpc: '2.0',
+      error: { code: -32000, message: 'Bad Request: 有効なセッションIDがありません。' },
+      id: null
+    });
+    return;
+  }
+
+  await transport.handleRequest(req, res, req.body);
+});
+
+// サーバー → クライアント通知(SSE) / セッション終了 で共通
+async function handleSessionRequest(req, res) {
+  const sessionId = req.headers['mcp-session-id'];
+  if (!sessionId || !transports[sessionId]) {
+    res.status(400).send('無効または不明なセッションIDです。');
+    return;
+  }
+  await transports[sessionId].handleRequest(req, res);
+}
+
+app.get('/mcp', handleSessionRequest); // SSE ストリーム
+app.delete('/mcp', handleSessionRequest); // セッション終了
+
+// 稼働確認用
+app.get('/health', (_req, res) => res.json({ ok: true, transport: 'streamable-http' }));
+
+app.listen(PORT, () => {
+  console.error(`hakotravel-blog MCP サーバー(Streamable HTTP)を起動: http://localhost:${PORT}/mcp`);
+});
