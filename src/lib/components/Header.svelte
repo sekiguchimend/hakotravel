@@ -21,8 +21,9 @@
   // 言語を除いた日本語基準パス（ヒーロー判定・アクティブ判定に使う）
   const barePath = $derived(switchPath($page.url.pathname, 'ja'));
   // 言語トグルの遷移先（反対言語の同じページ）
-  const toggleTo = $derived(locale === 'en' ? 'ja' : 'en');
-  const togglePath = $derived(switchPath($page.url.pathname, toggleTo));
+  // 言語スイッチャー（JA / EN）の遷移先
+  const jaPath = $derived(switchPath($page.url.pathname, 'ja'));
+  const enPath = $derived(switchPath($page.url.pathname, 'en'));
 
   // 写真ヒーローを持つページ（その上では白抜き＋下部ナビ、スクロールで砂色固定の上部ナビに）
   const PHOTO_HERO = ['/', '/company', '/service', '/shop'];
@@ -41,7 +42,10 @@
           {item.label}
         </a>
       {/each}
-      <a class="nav-link lang" href={togglePath} data-sveltekit-reload>{tr(locale, 'lang.toggle')}</a>
+      <span class="lang-switch" role="group" aria-label="language">
+        <a href={jaPath} class="lang-opt" class:on={locale !== 'en'} data-sveltekit-reload>JA</a>
+        <a href={enPath} class="lang-opt" class:on={locale === 'en'} data-sveltekit-reload>EN</a>
+      </span>
     </nav>
 
     <button class="burger" aria-label="menu" onclick={() => (open = !open)}>
@@ -60,9 +64,10 @@
           {#if locale !== 'en'}<span class="d-jp">{item.sub}</span>{/if}
         </a>
       {/each}
-      <a href={togglePath} class="drawer-link" data-sveltekit-reload>
-        <span class="d-en">{tr(locale, 'lang.toggle')}</span>
-      </a>
+      <div class="drawer-lang">
+        <a href={jaPath} class="lang-opt" class:on={locale !== 'en'} data-sveltekit-reload>日本語</a>
+        <a href={enPath} class="lang-opt" class:on={locale === 'en'} data-sveltekit-reload>English</a>
+      </div>
     </nav>
   </div>
 {/if}
@@ -132,6 +137,63 @@
   .nav-link:hover::after,
   .nav-link.active::after {
     width: 100%;
+  }
+
+  /* 言語スイッチャー（JA / EN） */
+  .lang-switch {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    overflow: hidden;
+    font-family: var(--font-en);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    opacity: 0.92;
+  }
+  .lang-switch .lang-opt {
+    padding: 6px 11px;
+    color: currentColor;
+    transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+    opacity: 0.75;
+  }
+  .lang-switch .lang-opt:hover {
+    opacity: 1;
+  }
+  .lang-switch .lang-opt.on {
+    background: currentColor;
+    opacity: 1;
+  }
+  /* 現在言語はヘッダー背景色で文字を抜く */
+  .header.solid .lang-switch .lang-opt.on {
+    color: var(--sand);
+  }
+  .header.at-bottom .lang-switch .lang-opt.on {
+    color: #001029;
+  }
+
+  /* モバイルドロワーの言語スイッチ */
+  .drawer-lang {
+    display: flex;
+    gap: 10px;
+    padding: 18px 32px 4px;
+  }
+  .drawer-lang .lang-opt {
+    flex: 1;
+    text-align: center;
+    padding: 12px 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-family: var(--font-en);
+    font-size: 0.9rem;
+    letter-spacing: 0.06em;
+    color: var(--navy);
+  }
+  .drawer-lang .lang-opt.on {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
   }
 
   .burger {
