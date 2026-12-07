@@ -174,16 +174,16 @@ server.tool(
 // 5. 記事作成
 server.tool(
   'create_post',
-  'ブログ記事を新規作成する。body は HTML（<p>,<h2>,<ul>,<img> など）で指定する。日本語(title/body)に加え、英語版(title_en/body_en 等)も同時に登録できる。',
+  'ブログ記事を新規作成する。body は HTML（<p>,<h2>,<ul>,<img> など）で指定する。【重要】このサイトは日本語/英語の2言語対応。記事は必ず日本語と英語の両方を書くこと。title/body（日本語）と title_en/body_en（英語）は必須。',
   {
-    title: z.string().describe('記事タイトル（日本語）'),
-    body: z.string().describe('本文（日本語・HTML）'),
+    title: z.string().describe('記事タイトル（日本語・必須）'),
+    body: z.string().describe('本文（日本語・HTML・必須）'),
+    title_en: z.string().describe('記事タイトル（英語・必須）'),
+    body_en: z.string().describe('本文（英語・HTML・必須）'),
     slug: z.string().optional().describe('スラッグ（未指定ならタイトルから自動生成）'),
-    excerpt: z.string().optional().describe('抜粋（日本語・一覧/カードに表示）'),
-    title_en: z.string().optional().describe('記事タイトル（英語）'),
-    excerpt_en: z.string().optional().describe('抜粋（英語）'),
-    body_en: z.string().optional().describe('本文（英語・HTML）'),
-    category_label_en: z.string().optional().describe('カテゴリラベル（英語）'),
+    excerpt: z.string().optional().describe('抜粋（日本語・一覧/カードに表示。英語版と対で入れることを推奨）'),
+    excerpt_en: z.string().optional().describe('抜粋（英語・excerptと対で入れることを推奨）'),
+    category_label_en: z.string().optional().describe('カテゴリラベル（英語・category_labelと対で推奨）'),
     cover_image: z.string().optional().describe('カバー画像のURLまたはパス'),
     category_id: z.number().int().optional().describe('カテゴリID'),
     category_slug: z.string().optional().describe('カテゴリスラッグ（IDの代わりに指定可）'),
@@ -225,7 +225,7 @@ server.tool(
 // 6. 記事更新（slug で対象指定、渡したフィールドのみ更新）
 server.tool(
   'update_post',
-  'スラッグで記事を指定し、渡したフィールドのみ更新する。英語版(title_en/excerpt_en/body_en/category_label_en)も更新できる。',
+  'スラッグで記事を指定し、渡したフィールドのみ更新する。英語版(title_en/excerpt_en/body_en/category_label_en)も更新できる。日本語を変更したら、対応する英語も対で更新して両言語を揃えること。',
   {
     slug: z.string().describe('更新対象の記事スラッグ'),
     title: z.string().optional().describe('タイトル（日本語）'),
@@ -380,18 +380,18 @@ server.tool(
 // 11. 店舗作成
 server.tool(
   'create_shop',
-  '店舗（お店紹介）を新規作成する。body は任意でHTMLの詳細本文。日本語に加え英語版(name_en 等)も登録できる。',
+  '店舗（お店紹介）を新規作成する。body は任意でHTMLの詳細本文。【重要】このサイトは日本語/英語の2言語対応。店舗は必ず日本語と英語の両方を書くこと。name/name_en は必須、genre/area/description も日本語と英語を対で入れること。',
   {
-    name: z.string().describe('店名（日本語）'),
+    name: z.string().describe('店名（日本語・必須）'),
+    name_en: z.string().describe('店名（英語・必須）'),
     slug: z.string().optional().describe('スラッグ（未指定ならタイトルから自動生成）'),
-    genre: z.string().optional().describe('ジャンル（日本語・例: 沖縄そば）'),
-    area: z.string().optional().describe('エリア（日本語・例: 那覇・牧志）'),
-    description: z.string().optional().describe('カード・リード用の短い紹介文（日本語）'),
+    genre: z.string().optional().describe('ジャンル（日本語・例: 沖縄そば。genre_enと対で）'),
+    genre_en: z.string().optional().describe('ジャンル（英語・genreと対で）'),
+    area: z.string().optional().describe('エリア（日本語・例: 那覇・牧志。area_enと対で）'),
+    area_en: z.string().optional().describe('エリア（英語・areaと対で）'),
+    description: z.string().optional().describe('短い紹介文（日本語・description_enと対で）'),
+    description_en: z.string().optional().describe('短い紹介文（英語・descriptionと対で）'),
     body: z.string().optional().describe('詳細本文（日本語・HTML、任意）'),
-    name_en: z.string().optional().describe('店名（英語）'),
-    genre_en: z.string().optional().describe('ジャンル（英語）'),
-    area_en: z.string().optional().describe('エリア（英語）'),
-    description_en: z.string().optional().describe('短い紹介文（英語）'),
     body_en: z.string().optional().describe('詳細本文（英語・HTML、任意）'),
     image: z.string().optional().describe('カバー画像のURL/パス'),
     hours: z.string().optional().describe('営業時間'),
@@ -438,7 +438,7 @@ server.tool(
 // 12. 店舗更新
 server.tool(
   'update_shop',
-  'スラッグで店舗を指定し、渡したフィールドのみ更新する。英語版(name_en/genre_en/area_en/description_en/body_en)も更新できる。',
+  'スラッグで店舗を指定し、渡したフィールドのみ更新する。英語版(name_en/genre_en/area_en/description_en/body_en)も更新できる。日本語を変更したら、対応する英語も対で更新して両言語を揃えること。',
   {
     slug: z.string().describe('更新対象の店舗スラッグ'),
     name: z.string().optional(),
