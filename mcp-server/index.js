@@ -11,9 +11,15 @@
  *
  * 必要な環境変数:
  *   SUPABASE_URL              … プロジェクトの API URL
+ * 必須の環境変数:
  *   SUPABASE_SERVICE_ROLE_KEY … service_role キー（RLS をバイパスして書き込むため）
- *   PORT                      … 待ち受けポート（既定 3000）
- *   MCP_ALLOWED_HOSTS         … 任意。DNSリバインディング保護の許可ホスト（カンマ区切り）
+ *
+ * 任意（既定値で動作）:
+ *   SUPABASE_URL      … プロジェクトAPI URL（既定: hakotravel の本番プロジェクト）
+ *   PORT              … 待ち受けポート（既定 3000）
+ *   HOST              … バインドアドレス（既定 127.0.0.1）
+ *   MCP_ALLOWED_HOSTS … DNSリバインディング保護の許可ホスト（既定 localhost/127.0.0.1。
+ *                       外部公開時はドメインをカンマ区切りで指定）
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -23,13 +29,12 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import { z } from 'zod';
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
+// API URL は既定値を同梱（環境変数で上書き可）。必須の環境変数は service_role キーのみ。
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://iufofhjujhlifdeyqdlk.supabase.co';
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!SUPABASE_URL || !SERVICE_KEY) {
-  console.error(
-    'エラー: 環境変数 SUPABASE_URL と SUPABASE_SERVICE_ROLE_KEY を設定してください。'
-  );
+if (!SERVICE_KEY) {
+  console.error('エラー: 環境変数 SUPABASE_SERVICE_ROLE_KEY を設定してください。');
   process.exit(1);
 }
 
@@ -507,7 +512,13 @@ server.tool(
 // ---- Streamable HTTP で起動 ----
 
 const PORT = Number(process.env.PORT) || 3000;
-const allowedHosts = (process.env.MCP_ALLOWED_HOSTS || '')
+const HOST = process.env.HOST || '127.0.0.1';
+// DNSリバインディング保護の許可ホスト。既定で localhost / 127.0.0.1 を許可し、
+// 外部公開時のみ MCP_ALLOWED_HOSTS でドメインを指定して上書きする。
+const allowedHosts = (
+  process.env.MCP_ALLOWED_HOSTS ||
+  `127.0.0.1:${PORT},localhost:${PORT},127.0.0.1,localhost`
+)
   .split(',')
   .map((h) => h.trim())
   .filter(Boolean);
@@ -530,8 +541,8 @@ app.post('/mcp', async (req, res) => {
     // 新規セッション（initialize リクエスト）
     transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
-      enableDnsRebindingProtection: allowedHosts.length > 0,
-      allowedHosts: allowedHosts.length > 0 ? allowedHosts : undefined,
+      enableDnsRebindingProtection: true,
+      allowedHosts,
       onsessioninitialized: (sid) => {
         transports[sid] = transport;
       }
@@ -571,6 +582,6 @@ app.delete('/mcp', handleSessionRequest); // セッション終了
 // 稼働確認用
 app.get('/health', (_req, res) => res.json({ ok: true, transport: 'streamable-http' }));
 
-app.listen(PORT, () => {
-  console.error(`hakotravel-blog MCP サーバー(Streamable HTTP)を起動: http://localhost:${PORT}/mcp`);
+app.listen(PORT, HOST, () => {
+  console.error(`hakotravel-blog MCP サーバー(Streamable HTTP)を起動: http://${HOST}:${PORT}/mcp`);
 });
