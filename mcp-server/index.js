@@ -16,10 +16,10 @@
  *
  * 任意（既定値で動作）:
  *   SUPABASE_URL      … プロジェクトAPI URL（既定: hakotravel の本番プロジェクト）
- *   PORT              … 待ち受けポート（既定 3000）
- *   HOST              … バインドアドレス（既定 127.0.0.1）
- *   MCP_ALLOWED_HOSTS … DNSリバインディング保護の許可ホスト（既定 localhost/127.0.0.1。
- *                       外部公開時はドメインをカンマ区切りで指定）
+ *   PORT / MCP_HTTP_PORT … 待ち受けポート（既定 3000。ホスティングが注入する値を使用）
+ *   HOST              … バインドアドレス（既定 0.0.0.0＝全インターフェース）
+ *   MCP_ALLOWED_HOSTS … 指定時のみ DNSリバインディング保護を有効化し、許可ホストを
+ *                       そのドメイン群に限定（カンマ区切り）。未指定なら保護オフ。
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -511,14 +511,13 @@ server.tool(
 
 // ---- Streamable HTTP で起動 ----
 
-const PORT = Number(process.env.PORT) || 3000;
-const HOST = process.env.HOST || '127.0.0.1';
-// DNSリバインディング保護の許可ホスト。既定で localhost / 127.0.0.1 を許可し、
-// 外部公開時のみ MCP_ALLOWED_HOSTS でドメインを指定して上書きする。
-const allowedHosts = (
-  process.env.MCP_ALLOWED_HOSTS ||
-  `127.0.0.1:${PORT},localhost:${PORT},127.0.0.1,localhost`
-)
+// ホスティング環境が注入するポートを使う（PORT / MCP_HTTP_PORT）。
+const PORT = Number(process.env.PORT || process.env.MCP_HTTP_PORT) || 3000;
+// 全インターフェースで待ち受ける。127.0.0.1 だとホスティングのルーターから到達できない。
+const HOST = process.env.HOST || '0.0.0.0';
+// DNSリバインディング保護は MCP_ALLOWED_HOSTS を指定したときだけ有効化する。
+// 既定で localhost 限定にすると、ホスティング先ドメイン宛リクエストが 403 になり到達不能になるため。
+const allowedHosts = (process.env.MCP_ALLOWED_HOSTS || '')
   .split(',')
   .map((h) => h.trim())
   .filter(Boolean);
@@ -541,8 +540,8 @@ app.post('/mcp', async (req, res) => {
     // 新規セッション（initialize リクエスト）
     transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
-      enableDnsRebindingProtection: true,
-      allowedHosts,
+      enableDnsRebindingProtection: allowedHosts.length > 0,
+      allowedHosts: allowedHosts.length > 0 ? allowedHosts : undefined,
       onsessioninitialized: (sid) => {
         transports[sid] = transport;
       }
