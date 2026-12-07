@@ -1,20 +1,23 @@
 <script>
+  import { page } from '$app/stores';
   import { site, nav, socials } from '$lib/data.js';
+  import { localeOf, href as lhref, tr } from '$lib/i18n.js';
   import Icon from './Icon.svelte';
 
   const footerNav = nav.filter((n) => n.href !== '/white-paper');
+  const locale = $derived(localeOf($page.url.pathname));
 </script>
 
 <footer class="footer">
   <div class="inner">
     <div class="head">
       <h2 class="en">CONTACT US<span class="line"></span></h2>
-      <p class="lead">新規プロジェクトのご相談、お見積りのご依頼など、まずはお気軽にお問い合わせください。</p>
+      <p class="lead">{tr(locale, 'footer.lead')}</p>
     </div>
 
-    <nav class="fnav" aria-label="フッターナビゲーション">
+    <nav class="fnav" aria-label="footer navigation">
       {#each footerNav as item}
-        <a href={item.href}>{item.label}</a>
+        <a href={lhref(item.href, locale)}>{item.label}</a>
       {/each}
     </nav>
 

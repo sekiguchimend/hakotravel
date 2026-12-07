@@ -1,13 +1,16 @@
 <script>
+  import { page } from '$app/stores';
+  import { localeOf, href as lhref } from '$lib/i18n.js';
   let { post } = $props();
+  const url = $derived(lhref(`/blog/${post.slug}`, localeOf($page.url.pathname)));
 </script>
 
 <article class="card">
-  <a href={`/blog/${post.slug}`} class="media">
+  <a href={url} class="media">
     <img src={post.image} alt={post.title} loading="lazy" />
   </a>
   <div class="body">
-    <h3 class="title"><a href={`/blog/${post.slug}`}>{post.title}</a></h3>
+    <h3 class="title"><a href={url}>{post.title}</a></h3>
     <div class="meta">
       <time class="date">{post.date}</time>
       {#if post.category}<span class="cat">{post.category}</span>{/if}

@@ -3,11 +3,14 @@
   import SectionHeading from '$lib/components/SectionHeading.svelte';
   import PostCard from '$lib/components/PostCard.svelte';
   import Seo from '$lib/components/Seo.svelte';
+  import { page as pageStore } from '$app/stores';
+  import { localeOf, href as lhref, tr } from '$lib/i18n.js';
 
   let { data } = $props();
   const posts = $derived(data.posts);
   const page = $derived(data.page);
   const totalPages = $derived(data.totalPages);
+  const locale = $derived(localeOf($pageStore.url.pathname));
 
   // 表示するページ番号（多すぎる場合は現在ページ周辺に省略）
   const pageNumbers = $derived(
@@ -17,20 +20,23 @@
   );
 
   function href(n) {
-    return n <= 1 ? '/blog' : `/blog?page=${n}`;
+    const base = lhref('/blog', locale);
+    return n <= 1 ? base : `${base}?page=${n}`;
   }
 </script>
 
 <Seo
   title="blog"
-  description="沖縄の観光・グルメ・イベント・お役立ち情報をお届けするHAKO TRAVELのブログ記事一覧。現地編集部が厳選した最新の沖縄旅行情報をチェックできます。"
+  description={locale === 'en'
+    ? 'HAKO TRAVEL blog — the latest sightseeing, gourmet and travel tips for Okinawa, curated by our local editorial team.'
+    : '沖縄の観光・グルメ・イベント・お役立ち情報をお届けするHAKO TRAVELのブログ記事一覧。現地編集部が厳選した最新の沖縄旅行情報をチェックできます。'}
 />
-<PageHeader en="blog" jp="ブログ" image="/hakotravel.com/wp-content/uploads/2024/12/okinawa-5-e1735232962497.jpg" />
+<PageHeader en="blog" jp={locale === 'en' ? '' : 'ブログ'} image="/hakotravel.com/wp-content/uploads/2024/12/okinawa-5-e1735232962497.jpg" />
 
 <section class="section">
   <div class="container">
-    <nav class="crumb" aria-label="パンくずリスト"><a href="/">Home</a> <span>›</span> blog</nav>
-    <SectionHeading en="BLOG" jp="記事一覧" align="left" />
+    <nav class="crumb" aria-label="breadcrumb"><a href={lhref('/', locale)}>{tr(locale, 'crumb.home')}</a> <span>›</span> blog</nav>
+    <SectionHeading en="BLOG" jp={locale === 'en' ? '' : tr(locale, 'blog.jp')} align="left" />
 
     {#if posts.length}
       <div class="grid">
@@ -40,9 +46,9 @@
       </div>
 
       {#if totalPages > 1}
-        <nav class="pager" aria-label="ページ送り">
+        <nav class="pager" aria-label="pagination">
           {#if page > 1}
-            <a class="pbtn arrow" href={href(page - 1)} aria-label="前のページ" data-sveltekit-noscroll>‹</a>
+            <a class="pbtn arrow" href={href(page - 1)} aria-label={tr(locale, 'pager.prev')} data-sveltekit-noscroll>‹</a>
           {:else}
             <span class="pbtn arrow disabled" aria-hidden="true">‹</span>
           {/if}
@@ -59,14 +65,14 @@
           {/each}
 
           {#if page < totalPages}
-            <a class="pbtn arrow" href={href(page + 1)} aria-label="次のページ" data-sveltekit-noscroll>›</a>
+            <a class="pbtn arrow" href={href(page + 1)} aria-label={tr(locale, 'pager.next')} data-sveltekit-noscroll>›</a>
           {:else}
             <span class="pbtn arrow disabled" aria-hidden="true">›</span>
           {/if}
         </nav>
       {/if}
     {:else}
-      <p class="empty">記事がまだありません。</p>
+      <p class="empty">{tr(locale, 'blog.empty')}</p>
     {/if}
   </div>
 </section>

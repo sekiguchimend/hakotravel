@@ -3,6 +3,7 @@
   // サイト共通タグ（favicon・og:locale・og:site_name・twitter:card・Organization/WebSite）は app.html 側。
   import { page } from '$app/stores';
   import { SITE_NAME, DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, resolveBase, absUrl } from '$lib/seo.js';
+  import { localeOf, switchPath } from '$lib/i18n.js';
 
   let {
     title = '',
@@ -14,16 +15,27 @@
   } = $props();
 
   const base = $derived(resolveBase($page.url.origin));
-  const url = $derived(absUrl(path ?? $page.url.pathname, base));
+  const curPath = $derived(path ?? $page.url.pathname);
+  const url = $derived(absUrl(curPath, base));
   const ogImage = $derived(absUrl(image, base));
   const fullTitle = $derived(title ? `${title}｜${SITE_NAME}` : SITE_NAME);
   const blocks = $derived(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : []);
+
+  // hreflang / og:locale 用
+  const locale = $derived(localeOf(curPath));
+  const jaUrl = $derived(absUrl(switchPath(curPath, 'ja'), base));
+  const enUrl = $derived(absUrl(switchPath(curPath, 'en'), base));
+  const ogLocale = $derived(locale === 'en' ? 'en_US' : 'ja_JP');
 </script>
 
 <svelte:head>
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={url} />
+  <link rel="alternate" hreflang="ja" href={jaUrl} />
+  <link rel="alternate" hreflang="en" href={enUrl} />
+  <link rel="alternate" hreflang="x-default" href={jaUrl} />
+  <meta property="og:locale" content={ogLocale} />
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={url} />

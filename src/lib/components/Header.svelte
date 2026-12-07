@@ -1,6 +1,7 @@
 <script>
   import { page } from '$app/stores';
   import { nav } from '$lib/data.js';
+  import { localeOf, href as lhref, switchPath, tr } from '$lib/i18n.js';
   import Icon from './Icon.svelte';
 
   let open = $state(false);
@@ -16,26 +17,34 @@
     return () => window.removeEventListener('scroll', onScroll);
   });
 
+  const locale = $derived(localeOf($page.url.pathname));
+  // 言語を除いた日本語基準パス（ヒーロー判定・アクティブ判定に使う）
+  const barePath = $derived(switchPath($page.url.pathname, 'ja'));
+  // 言語トグルの遷移先（反対言語の同じページ）
+  const toggleTo = $derived(locale === 'en' ? 'ja' : 'en');
+  const togglePath = $derived(switchPath($page.url.pathname, toggleTo));
+
   // 写真ヒーローを持つページ（その上では白抜き＋下部ナビ、スクロールで砂色固定の上部ナビに）
   const PHOTO_HERO = ['/', '/company', '/service', '/shop'];
-  let onHero = $derived(PHOTO_HERO.includes($page.url.pathname) && !scrolled);
+  let onHero = $derived(PHOTO_HERO.includes(barePath) && !scrolled);
 </script>
 
 <header class="header" class:solid={!onHero} class:at-bottom={onHero} class:open>
   <div class="bar">
-    <a class="logo" href="/" aria-label="hakotravel ホーム">
+    <a class="logo" href={lhref('/', locale)} aria-label="hakotravel home">
       <img src="/logo-wave.svg" alt="hakotravel" width="150" height="30" />
     </a>
 
-    <nav class="nav" aria-label="メインナビゲーション">
+    <nav class="nav" aria-label="main navigation">
       {#each nav as item}
-        <a href={item.href} class="nav-link" class:active={$page.url.pathname === item.href}>
+        <a href={lhref(item.href, locale)} class="nav-link" class:active={barePath === item.href}>
           {item.label}
         </a>
       {/each}
+      <a class="nav-link lang" href={togglePath} data-sveltekit-reload>{tr(locale, 'lang.toggle')}</a>
     </nav>
 
-    <button class="burger" aria-label="メニュー" onclick={() => (open = !open)}>
+    <button class="burger" aria-label="menu" onclick={() => (open = !open)}>
       <span></span><span></span><span></span>
     </button>
   </div>
@@ -44,13 +53,16 @@
 {#if open}
   <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
   <div class="drawer" onclick={() => (open = false)}>
-    <nav class="drawer-nav" aria-label="モバイルナビゲーション">
+    <nav class="drawer-nav" aria-label="navigation">
       {#each nav as item}
-        <a href={item.href} class="drawer-link">
+        <a href={lhref(item.href, locale)} class="drawer-link">
           <span class="d-en">{item.label}</span>
-          <span class="d-jp">{item.sub}</span>
+          {#if locale !== 'en'}<span class="d-jp">{item.sub}</span>{/if}
         </a>
       {/each}
+      <a href={togglePath} class="drawer-link" data-sveltekit-reload>
+        <span class="d-en">{tr(locale, 'lang.toggle')}</span>
+      </a>
     </nav>
   </div>
 {/if}

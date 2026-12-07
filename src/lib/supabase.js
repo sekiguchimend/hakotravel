@@ -9,14 +9,20 @@ const SUPABASE_ANON_KEY =
 // 匿名キーで公開読み取り専用のクライアント（RLS で公開記事のみ閲覧可）
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// DBのレコードを画面側で使いやすい形に整形する
-export function toPost(row) {
+// DBのレコードを画面側で使いやすい形に整形する。
+// locale='en' のときは英語カラムを優先し、無ければ日本語にフォールバックする。
+export function toPost(row, locale = 'ja') {
+  const en = locale === 'en';
   return {
     slug: row.slug,
-    title: row.title,
-    excerpt: row.excerpt ?? '',
-    body: row.body ?? '',
-    category: row.categories?.name ?? row.category_label ?? 'お知らせ',
+    title: (en && row.title_en) || row.title,
+    excerpt: (en && row.excerpt_en) || row.excerpt || '',
+    body: (en && row.body_en) || row.body || '',
+    category:
+      (en && (row.category_label_en || row.category_label)) ||
+      row.categories?.name ||
+      row.category_label ||
+      (en ? 'News' : 'お知らせ'),
     image: row.cover_image ?? '/mock/post-1.svg',
     date: formatDate(row.published_at)
   };

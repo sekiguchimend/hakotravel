@@ -45,7 +45,7 @@ const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
 // ---- ヘルパー ----
 
 const POST_COLUMNS =
-  'id, slug, title, excerpt, body, cover_image, category_id, category_label, external_url, is_featured, is_published, published_at, updated_at, categories(name, slug)';
+  'id, slug, title, excerpt, body, title_en, excerpt_en, body_en, category_label_en, cover_image, category_id, category_label, external_url, is_featured, is_published, published_at, updated_at, categories(name, slug)';
 
 function ok(data) {
   return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
@@ -143,7 +143,7 @@ server.tool(
   async ({ only_published, only_drafts, limit }) => {
     let q = supabase
       .from('posts')
-      .select('slug, title, is_published, is_featured, published_at, category_label, updated_at')
+      .select('slug, title, title_en, is_published, is_featured, published_at, category_label, updated_at')
       .order('published_at', { ascending: false })
       .limit(limit ?? 50);
     if (only_published) q = q.eq('is_published', true);
@@ -174,17 +174,21 @@ server.tool(
 // 5. 記事作成
 server.tool(
   'create_post',
-  'ブログ記事を新規作成する。body は HTML（<p>,<h2>,<ul>,<img> など）で指定する。',
+  'ブログ記事を新規作成する。body は HTML（<p>,<h2>,<ul>,<img> など）で指定する。日本語(title/body)に加え、英語版(title_en/body_en 等)も同時に登録できる。',
   {
-    title: z.string().describe('記事タイトル'),
-    body: z.string().describe('本文（HTML）'),
+    title: z.string().describe('記事タイトル（日本語）'),
+    body: z.string().describe('本文（日本語・HTML）'),
     slug: z.string().optional().describe('スラッグ（未指定ならタイトルから自動生成）'),
-    excerpt: z.string().optional().describe('抜粋（一覧・カードに表示）'),
+    excerpt: z.string().optional().describe('抜粋（日本語・一覧/カードに表示）'),
+    title_en: z.string().optional().describe('記事タイトル（英語）'),
+    excerpt_en: z.string().optional().describe('抜粋（英語）'),
+    body_en: z.string().optional().describe('本文（英語・HTML）'),
+    category_label_en: z.string().optional().describe('カテゴリラベル（英語）'),
     cover_image: z.string().optional().describe('カバー画像のURLまたはパス'),
     category_id: z.number().int().optional().describe('カテゴリID'),
     category_slug: z.string().optional().describe('カテゴリスラッグ（IDの代わりに指定可）'),
     category_name: z.string().optional().describe('カテゴリ名（IDの代わりに指定可）'),
-    category_label: z.string().optional().describe('カード表示用のカテゴリラベル（任意文字列）'),
+    category_label: z.string().optional().describe('カード表示用のカテゴリラベル（日本語・任意文字列）'),
     is_featured: z.boolean().optional().describe('おすすめ記事フラグ'),
     is_published: z.boolean().optional().describe('公開するか（既定: 下書き=false）'),
     published_at: z.string().optional().describe('公開日 YYYY-MM-DD（未指定なら本日）')
@@ -197,6 +201,10 @@ server.tool(
       title: args.title,
       body: args.body,
       excerpt: args.excerpt ?? '',
+      title_en: args.title_en ?? null,
+      excerpt_en: args.excerpt_en ?? null,
+      body_en: args.body_en ?? null,
+      category_label_en: args.category_label_en ?? null,
       cover_image: args.cover_image ?? '/mock/post-1.svg',
       category_id,
       category_label: args.category_label ?? null,
@@ -217,18 +225,22 @@ server.tool(
 // 6. 記事更新（slug で対象指定、渡したフィールドのみ更新）
 server.tool(
   'update_post',
-  'スラッグで記事を指定し、渡したフィールドのみ更新する。',
+  'スラッグで記事を指定し、渡したフィールドのみ更新する。英語版(title_en/excerpt_en/body_en/category_label_en)も更新できる。',
   {
     slug: z.string().describe('更新対象の記事スラッグ'),
-    title: z.string().optional(),
-    body: z.string().optional().describe('本文（HTML）'),
-    excerpt: z.string().optional(),
+    title: z.string().optional().describe('タイトル（日本語）'),
+    body: z.string().optional().describe('本文（日本語・HTML）'),
+    excerpt: z.string().optional().describe('抜粋（日本語）'),
+    title_en: z.string().optional().describe('タイトル（英語）'),
+    excerpt_en: z.string().optional().describe('抜粋（英語）'),
+    body_en: z.string().optional().describe('本文（英語・HTML）'),
+    category_label_en: z.string().optional().describe('カテゴリラベル（英語）'),
     cover_image: z.string().optional(),
     new_slug: z.string().optional().describe('スラッグ自体を変更する場合の新スラッグ'),
     category_id: z.number().int().optional(),
     category_slug: z.string().optional(),
     category_name: z.string().optional(),
-    category_label: z.string().optional(),
+    category_label: z.string().optional().describe('カテゴリラベル（日本語）'),
     is_featured: z.boolean().optional(),
     is_published: z.boolean().optional(),
     published_at: z.string().optional().describe('公開日 YYYY-MM-DD')
@@ -238,6 +250,10 @@ server.tool(
     if (args.title !== undefined) patch.title = args.title;
     if (args.body !== undefined) patch.body = args.body;
     if (args.excerpt !== undefined) patch.excerpt = args.excerpt;
+    if (args.title_en !== undefined) patch.title_en = args.title_en;
+    if (args.excerpt_en !== undefined) patch.excerpt_en = args.excerpt_en;
+    if (args.body_en !== undefined) patch.body_en = args.body_en;
+    if (args.category_label_en !== undefined) patch.category_label_en = args.category_label_en;
     if (args.cover_image !== undefined) patch.cover_image = args.cover_image;
     if (args.new_slug !== undefined) patch.slug = args.new_slug;
     if (args.category_label !== undefined) patch.category_label = args.category_label;

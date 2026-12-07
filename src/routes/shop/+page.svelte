@@ -3,21 +3,24 @@
   import SectionHeading from '$lib/components/SectionHeading.svelte';
   import ShopCard from '$lib/components/ShopCard.svelte';
   import Seo from '$lib/components/Seo.svelte';
+  import { page } from '$app/stores';
+  import { localeOf, href as lhref, tr } from '$lib/i18n.js';
 
   let { data } = $props();
   const shops = $derived(data.shops);
+  const locale = $derived(localeOf($page.url.pathname));
 </script>
 
 <Seo
   title="shop introduction"
   description="沖縄・那覇を中心としたおすすめ店舗紹介。沖縄そば・カフェ・焼肉・せんべろなど、現地編集部が実際に訪れた厳選グルメスポットをご案内します。"
 />
-<PageHeader en="shop introduction" jp="お店紹介" image="/hakotravel.com/wp-content/uploads/2024/05/IMG_9471.jpeg" />
+<PageHeader en="shop introduction" jp={locale === 'en' ? '' : 'お店紹介'} image="/hakotravel.com/wp-content/uploads/2024/05/IMG_9471.jpeg" />
 
 <section class="section">
   <div class="container">
-    <nav class="crumb" aria-label="パンくずリスト"><a href="/">Home</a> <span>›</span> shop introduction</nav>
-    <SectionHeading en="RECOMMENDED STORES" jp="おすすめ店舗" align="left" />
+    <nav class="crumb" aria-label="breadcrumb"><a href={lhref('/', locale)}>{tr(locale, 'crumb.home')}</a> <span>›</span> shop introduction</nav>
+    <SectionHeading en="RECOMMENDED STORES" jp={locale === 'en' ? '' : tr(locale, 'shop.jp')} align="left" />
     {#if shops.length}
       <div class="grid">
         {#each shops as shop (shop.slug)}
@@ -25,7 +28,7 @@
         {/each}
       </div>
     {:else}
-      <p class="empty">お店がまだ登録されていません。</p>
+      <p class="empty">{tr(locale, 'shop.empty')}</p>
     {/if}
   </div>
 </section>

@@ -4,8 +4,10 @@
   import BlogSidebar from '$lib/components/BlogSidebar.svelte';
   import { page } from '$app/stores';
   import { resolveBase, absUrl } from '$lib/seo.js';
+  import { localeOf, href as lhref, tr } from '$lib/i18n.js';
   let { data } = $props();
   const { article, recommended } = data;
+  const locale = $derived(localeOf($page.url.pathname));
 
   // 本文(HTML)の h2/h3 に id を付与し、目次(TOC)を生成する
   const processed = $derived(buildToc(article.body));
@@ -81,13 +83,13 @@
 
   <div class="container layout">
     <div class="main">
-      <nav class="crumb" aria-label="パンくずリスト">
-        <a href="/">Home</a><span class="sep">›</span><a href="/blog">blog</a><span class="sep">›</span><span class="cur">{article.category}</span>
+      <nav class="crumb" aria-label="breadcrumb">
+        <a href={lhref('/', locale)}>{tr(locale, 'crumb.home')}</a><span class="sep">›</span><a href={lhref('/blog', locale)}>blog</a><span class="sep">›</span><span class="cur">{article.category}</span>
       </nav>
 
       {#if processed.toc.length >= 2}
-        <nav class="toc" aria-label="目次">
-          <p class="toc-head">目次</p>
+        <nav class="toc" aria-label={tr(locale, 'blog.toc')}>
+          <p class="toc-head">{tr(locale, 'blog.toc')}</p>
           <ul class="toc-list">
             {#each processed.toc as t}
               <li class={t.level === 2 ? 'top' : 'sub'}><a href={`#${t.id}`}>{t.text}</a></li>
@@ -99,10 +101,10 @@
       {#if article.body}
         <div class="content">{@html processed.html}</div>
       {:else}
-        <p class="lead">{article.excerpt || '沖縄の魅力を現地編集部がお届けします。'}</p>
+        <p class="lead">{article.excerpt || (locale === 'en' ? 'Okinawa highlights, curated by our local editorial team.' : '沖縄の魅力を現地編集部がお届けします。')}</p>
       {/if}
 
-      <a class="back" href="/blog"><Icon name="arrow" size={18} /> 記事一覧へ戻る</a>
+      <a class="back" href={lhref('/blog', locale)}><Icon name="arrow" size={18} /> {tr(locale, 'blog.back')}</a>
     </div>
 
     <BlogSidebar {recommended} />

@@ -1,10 +1,13 @@
 <script>
+  import { page } from '$app/stores';
+  import { localeOf, href as lhref } from '$lib/i18n.js';
   import Icon from './Icon.svelte';
   let { shop } = $props();
+  const url = $derived(lhref(`/shop/${shop.slug}`, localeOf($page.url.pathname)));
 </script>
 
 <article class="shop">
-  <a href={`/shop/${shop.slug}`} class="media">
+  <a href={url} class="media">
     <img src={shop.image} alt={shop.name} loading="lazy" />
     <span class="ov">
       <h3 class="name">{shop.name}</h3>
@@ -14,7 +17,7 @@
   <div class="body">
     <p class="desc">{shop.description}</p>
     <span class="genre">{shop.genre}</span>
-    <a href={`/shop/${shop.slug}`} class="more">Read More</a>
+    <a href={url} class="more">Read More</a>
   </div>
 </article>
 

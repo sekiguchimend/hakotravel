@@ -4,8 +4,15 @@
   import Seo from '$lib/components/Seo.svelte';
   import { page } from '$app/stores';
   import { resolveBase, absUrl } from '$lib/seo.js';
+  import { localeOf, href as lhref, tr } from '$lib/i18n.js';
   let { data } = $props();
   const { shop, others } = data;
+  const locale = $derived(localeOf($page.url.pathname));
+
+  const infoLabels =
+    locale === 'en'
+      ? ['Genre', 'Area', 'Hours', 'Closed', 'Budget', 'Seats', 'Address']
+      : ['ジャンル', 'エリア', '営業時間', '定休日', '予算', '席数', '住所'];
 
   const description = $derived(
     shop.description || `${shop.name}（${shop.area}）｜沖縄のおすすめ店舗情報 HAKO TRAVEL`
@@ -48,15 +55,17 @@
   });
 
   // DBにある項目だけを店舗情報として表示（未設定の行は出さない）
-  const info = [
-    ['ジャンル', shop.genre],
-    ['エリア', shop.area],
-    ['営業時間', shop.hours],
-    ['定休日', shop.closed],
-    ['予算', shop.budget],
-    ['席数', shop.seats],
-    ['住所', shop.address]
-  ].filter(([, v]) => v);
+  const info = $derived(
+    [
+      [infoLabels[0], shop.genre],
+      [infoLabels[1], shop.area],
+      [infoLabels[2], shop.hours],
+      [infoLabels[3], shop.closed],
+      [infoLabels[4], shop.budget],
+      [infoLabels[5], shop.seats],
+      [infoLabels[6], shop.address]
+    ].filter(([, v]) => v)
+  );
 </script>
 
 <Seo title={shop.name} {description} image={shop.image} type="article" {jsonld} />
@@ -74,22 +83,23 @@
 <section class="section">
   <div class="container wrap">
     <div class="main">
-      <h2 class="label">お店について</h2>
+      <h2 class="label">{tr(locale, 'shop.about')}</h2>
       <p class="desc">{shop.description}</p>
       {#if shop.body}
         <div class="content">{@html shop.body}</div>
       {:else}
         <p>
-          地元の食材にこだわり、一品一品ていねいに仕上げています。旅の途中にふらりと立ち寄っても、
-          ゆっくり過ごせる落ち着いた雰囲気。沖縄ならではの味を、ぜひ現地で味わってみてください。
+          {locale === 'en'
+            ? 'Made with care using local ingredients, one dish at a time. A relaxed spot to drop by on your trip — come and taste the flavors of Okinawa in person.'
+            : '地元の食材にこだわり、一品一品ていねいに仕上げています。旅の途中にふらりと立ち寄っても、ゆっくり過ごせる落ち着いた雰囲気。沖縄ならではの味を、ぜひ現地で味わってみてください。'}
         </p>
         <img src={shop.image} alt="" class="photo" />
       {/if}
-      <a class="back" href="/shop"><Icon name="arrow" size={18} /> お店一覧へ戻る</a>
+      <a class="back" href={lhref('/shop', locale)}><Icon name="arrow" size={18} /> {tr(locale, 'shop.back')}</a>
     </div>
 
     <aside class="side">
-      <h3>店舗情報</h3>
+      <h3>{tr(locale, 'shop.info')}</h3>
       <table>
         <tbody>
           {#each info as [k, v]}
@@ -97,8 +107,8 @@
           {/each}
         </tbody>
       </table>
-      <a class="btn" href="/contact" style="width:100%;justify-content:center;margin-top:18px">
-        掲載について相談する
+      <a class="btn" href={lhref('/contact', locale)} style="width:100%;justify-content:center;margin-top:18px">
+        {tr(locale, 'shop.consult')}
       </a>
     </aside>
   </div>
@@ -106,7 +116,7 @@
 
 <section class="section section--soft">
   <div class="container">
-    <h2 class="rel">ほかのお店</h2>
+    <h2 class="rel">{tr(locale, 'shop.others')}</h2>
     <div class="grid">
       {#each others as s}
         <ShopCard shop={s} />

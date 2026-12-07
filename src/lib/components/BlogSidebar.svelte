@@ -1,7 +1,10 @@
 <script>
   // 本番 hakotravel.com の記事右サイドバー（PRバナー → RECOMMEND → TAG）を再現する。
   import { prBanners, tagCloud } from '$lib/blogSidebar.js';
+  import { page } from '$app/stores';
+  import { localeOf, href as lhref } from '$lib/i18n.js';
   let { recommended = [] } = $props();
+  const locale = $derived(localeOf($page.url.pathname));
 </script>
 
 <aside class="sidebar" aria-label="サイドバー">
@@ -25,7 +28,7 @@
       <ul class="rec-list">
         {#each recommended as post}
           <li>
-            <a href={`/blog/${post.slug}`} class="rec-item">
+            <a href={lhref(`/blog/${post.slug}`, locale)} class="rec-item">
               <span class="rec-thumb"><img src={post.image} alt="" loading="lazy" /></span>
               <span class="rec-title">{post.title}</span>
             </a>
@@ -40,7 +43,7 @@
     <h3 class="widget-title">TAG</h3>
     <p class="tag-cloud">
       {#each tagCloud as name}
-        <a href={`/tag/${encodeURIComponent(name)}`} class="tag-link">{name}</a>
+        <a href={lhref(`/tag/${encodeURIComponent(name)}`, locale)} class="tag-link">{name}</a>
       {/each}
     </p>
   </section>

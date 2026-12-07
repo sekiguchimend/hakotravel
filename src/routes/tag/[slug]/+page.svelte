@@ -3,10 +3,13 @@
   import SectionHeading from '$lib/components/SectionHeading.svelte';
   import PostCard from '$lib/components/PostCard.svelte';
   import Seo from '$lib/components/Seo.svelte';
+  import { page } from '$app/stores';
+  import { localeOf, href as lhref, tr } from '$lib/i18n.js';
 
   let { data } = $props();
   const tag = $derived(data.tag);
   const posts = $derived(data.posts);
+  const locale = $derived(localeOf($page.url.pathname));
 </script>
 
 <Seo
@@ -17,8 +20,8 @@
 
 <section class="section">
   <div class="container">
-    <nav class="crumb" aria-label="パンくずリスト">
-      <a href="/">Home</a> <span>›</span> <a href="/blog">blog</a> <span>›</span> #{tag}
+    <nav class="crumb" aria-label="breadcrumb">
+      <a href={lhref('/', locale)}>{tr(locale, 'crumb.home')}</a> <span>›</span> <a href={lhref('/blog', locale)}>blog</a> <span>›</span> #{tag}
     </nav>
     <SectionHeading en="TAG" jp={`#${tag}`} align="left" />
 
@@ -29,7 +32,7 @@
         {/each}
       </div>
     {:else}
-      <p class="empty">「{tag}」の記事はまだありません。</p>
+      <p class="empty">{locale === 'en' ? `#${tag}${tr(locale, 'tag.empty')}` : `「${tag}」${tr(locale, 'tag.empty')}`}</p>
     {/if}
   </div>
 </section>

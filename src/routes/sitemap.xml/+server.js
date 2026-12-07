@@ -29,10 +29,18 @@ function urlEntry(loc, { lastmod, changefreq, priority } = {}) {
 
 export async function GET({ url, setHeaders }) {
   const base = url.origin.replace(/\/$/, '');
+  const entries = [];
 
-  const entries = STATIC_ROUTES.map((r) =>
-    urlEntry(base + r.path, { changefreq: r.changefreq, priority: r.priority })
-  );
+  // 日本語(/path)と英語(/en/path)の両方を登録する
+  const enPath = (p) => (p === '/' ? '/en' : '/en' + p);
+  const pushBoth = (path, opts) => {
+    entries.push(urlEntry(base + path, opts));
+    entries.push(urlEntry(base + enPath(path), opts));
+  };
+
+  for (const r of STATIC_ROUTES) {
+    pushBoth(r.path, { changefreq: r.changefreq, priority: r.priority });
+  }
 
   // ブログ記事（公開のみ）
   const { data: posts } = await supabase
@@ -43,9 +51,7 @@ export async function GET({ url, setHeaders }) {
 
   for (const p of posts ?? []) {
     const lastmod = String(p.updated_at ?? p.published_at ?? '').slice(0, 10) || undefined;
-    entries.push(
-      urlEntry(`${base}/blog/${p.slug}`, { lastmod, changefreq: 'weekly', priority: '0.7' })
-    );
+    pushBoth(`/blog/${p.slug}`, { lastmod, changefreq: 'weekly', priority: '0.7' });
   }
 
   // 店舗紹介ページ（公開のみ・DBから取得）
@@ -57,16 +63,12 @@ export async function GET({ url, setHeaders }) {
 
   for (const s of shops ?? []) {
     const lastmod = String(s.updated_at ?? '').slice(0, 10) || undefined;
-    entries.push(
-      urlEntry(`${base}/shop/${s.slug}`, { lastmod, changefreq: 'monthly', priority: '0.6' })
-    );
+    pushBoth(`/shop/${s.slug}`, { lastmod, changefreq: 'monthly', priority: '0.6' });
   }
 
   // タグページ（記事が紐づくタグのみ）
   for (const tag of Object.keys(tagPosts)) {
-    entries.push(
-      urlEntry(`${base}/tag/${encodeURIComponent(tag)}`, { changefreq: 'weekly', priority: '0.4' })
-    );
+    pushBoth(`/tag/${encodeURIComponent(tag)}`, { changefreq: 'weekly', priority: '0.4' });
   }
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
