@@ -28,15 +28,17 @@ export function toPost(row, locale = 'ja') {
   };
 }
 
-// 店舗レコードを画面側で使いやすい形に整形する
-export function toShop(row) {
+// 店舗レコードを画面側で使いやすい形に整形する。
+// locale='en' のときは英語カラムを優先し、無ければ日本語にフォールバックする。
+export function toShop(row, locale = 'ja') {
+  const en = locale === 'en';
   return {
     slug: row.slug,
-    name: row.name,
-    genre: row.genre ?? '',
-    area: row.area ?? '',
-    description: row.description ?? '',
-    body: row.body ?? '',
+    name: (en && row.name_en) || row.name,
+    genre: (en && row.genre_en) || row.genre || '',
+    area: (en && row.area_en) || row.area || '',
+    description: (en && row.description_en) || row.description || '',
+    body: (en && row.body_en) || row.body || '',
     image: row.image ?? '/mock/shop-1.svg',
     hours: row.hours ?? null,
     closed: row.closed ?? null,

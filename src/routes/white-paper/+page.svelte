@@ -1,6 +1,8 @@
 <script>
   import { enhance } from '$app/forms';
   import Seo from '$lib/components/Seo.svelte';
+  import { page } from '$app/stores';
+  import { localeOf, href as lhref } from '$lib/i18n.js';
 
   let { form } = $props();
 
@@ -9,32 +11,77 @@
   let values = $derived(form?.values ?? {});
   let sending = $state(false);
 
-  const interests = ['観光プロモーション', '広告・PR', 'Touch Gate', 'e-SIM事業', '媒体資料', 'その他'];
+  const locale = $derived(localeOf($page.url.pathname));
+  const L = $derived(
+    locale === 'en'
+      ? {
+          lead: 'Download',
+          intro: 'Fill in the form below to download our white paper.',
+          sample:
+            'Our media kit summarizes HAKO TRAVEL readership, services and advertising options for reaching travelers to Okinawa.',
+          doneTitle: 'Thank you for your request',
+          doneBody: 'We will send download instructions to the email address you provided.',
+          lastName: 'Last name',
+          firstName: 'First name',
+          company: 'Company',
+          email: 'Email',
+          phone: 'Phone',
+          interest: 'Area of interest',
+          message: 'Other requests',
+          messagePh: 'Let us know if you have any requests',
+          download: 'Download',
+          sending: 'Sending…',
+          consentPre: 'By submitting, you are deemed to agree to our ',
+          consentLink: 'Privacy Policy',
+          consentPost: '.',
+          interests: ['Tourism promotion', 'Advertising / PR', 'Touch Gate', 'e-SIM business', 'Media kit', 'Other']
+        }
+      : {
+          lead: 'ダウンロード',
+          intro: '以下のフォームに必要事項をご入力いただくと、ホワイトペーパーをダウンロードいただけます。',
+          sample:
+            '沖縄へのインバウンド集客・広告出稿をご検討の方へ、HAKO TRAVELの読者層・サービス・広告メニューをまとめた媒体資料をご用意しています。',
+          doneTitle: 'お申し込みありがとうございます',
+          doneBody: 'ご入力のメールアドレス宛に、ホワイトペーパーのダウンロード案内をお送りします。',
+          lastName: '姓',
+          firstName: '名',
+          company: '会社名',
+          email: 'メールアドレス',
+          phone: '電話番号',
+          interest: '関心のある内容',
+          message: 'その他ご要望',
+          messagePh: 'ご要望があればご記入ください',
+          download: 'ダウンロードする',
+          sending: '送信中…',
+          consentPre: '',
+          consentLink: '個人情報保護方針',
+          consentPost: 'に同意したものとみなされます。',
+          interests: ['観光プロモーション', '広告・PR', 'Touch Gate', 'e-SIM事業', '媒体資料', 'その他']
+        }
+  );
 </script>
 
 <Seo
   title="white paper"
-  description="HAKO TRAVELのホワイトペーパー（媒体資料）ダウンロード。沖縄でのインバウンド集客・広告出稿をご検討の方へ、サービス資料をご用意しています。"
+  description={locale === 'en'
+    ? 'Download the HAKO TRAVEL white paper (media kit). For those considering inbound marketing and advertising in Okinawa, we have service materials ready.'
+    : 'HAKO TRAVELのホワイトペーパー（媒体資料）ダウンロード。沖縄でのインバウンド集客・広告出稿をご検討の方へ、サービス資料をご用意しています。'}
 />
 
 <div class="page">
   <div class="wrap">
     <div class="intro">
       <h1 class="ptitle">white paper</h1>
-      <p class="lead">ダウンロード</p>
-      <p>
-        以下のフォームに必要事項をご入力いただくと、ホワイトペーパーをダウンロードいただけます。
-      </p>
-      <p class="sample">
-        サンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキスト。サンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキストサンプルテキスト。
-      </p>
+      <p class="lead">{L.lead}</p>
+      <p>{L.intro}</p>
+      <p class="sample">{L.sample}</p>
     </div>
 
     <div class="card">
       {#if submitted}
         <div class="done">
-          <h3>お申し込みありがとうございます</h3>
-          <p>ご入力のメールアドレス宛に、ホワイトペーパーのダウンロード案内をお送りします。</p>
+          <h3>{L.doneTitle}</h3>
+          <p>{L.doneBody}</p>
         </div>
       {:else}
         <form
@@ -49,34 +96,34 @@
         >
           {#if form?.formError}<p class="form-error">{form.formError}</p>{/if}
           <div class="row">
-            <label>姓<span>*</span>
+            <label>{L.lastName}<span>*</span>
               <input type="text" name="last_name" required value={values.last_name ?? ''} />
               {#if errors.last_name}<em class="err">{errors.last_name}</em>{/if}
             </label>
-            <label>名<span>*</span>
+            <label>{L.firstName}<span>*</span>
               <input type="text" name="first_name" required value={values.first_name ?? ''} />
               {#if errors.first_name}<em class="err">{errors.first_name}</em>{/if}
             </label>
           </div>
-          <label>会社名<span>*</span>
+          <label>{L.company}<span>*</span>
             <input type="text" name="company" required value={values.company ?? ''} />
             {#if errors.company}<em class="err">{errors.company}</em>{/if}
           </label>
-          <label>メールアドレス<span>*</span>
+          <label>{L.email}<span>*</span>
             <input type="email" name="email" required value={values.email ?? ''} />
             {#if errors.email}<em class="err">{errors.email}</em>{/if}
           </label>
-          <label>電話番号<span>*</span><input type="tel" name="phone" value={values.phone ?? ''} /></label>
-          <label>関心のある内容<span>*</span>
-            <select name="interest" value={values.interest ?? interests[0]}>
-              {#each interests as it}<option>{it}</option>{/each}
+          <label>{L.phone}<span>*</span><input type="tel" name="phone" value={values.phone ?? ''} /></label>
+          <label>{L.interest}<span>*</span>
+            <select name="interest" value={values.interest ?? L.interests[0]}>
+              {#each L.interests as it}<option>{it}</option>{/each}
             </select>
           </label>
-          <label>その他ご要望<span>*</span>
-            <textarea name="message" rows="5" placeholder="ご要望があればご記入ください">{values.message ?? ''}</textarea>
+          <label>{L.message}<span>*</span>
+            <textarea name="message" rows="5" placeholder={L.messagePh}>{values.message ?? ''}</textarea>
           </label>
-          <button class="submit" type="submit" disabled={sending}>{sending ? '送信中…' : 'ダウンロードする'}</button>
-          <p class="consent"><a href="/contact">個人情報保護方針</a>に同意したものとみなされます。</p>
+          <button class="submit" type="submit" disabled={sending}>{sending ? L.sending : L.download}</button>
+          <p class="consent">{L.consentPre}<a href={lhref('/contact', locale)}>{L.consentLink}</a>{L.consentPost}</p>
         </form>
       {/if}
     </div>

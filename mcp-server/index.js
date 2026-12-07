@@ -335,7 +335,7 @@ server.tool(
 // ============================================================
 
 const SHOP_COLUMNS =
-  'id, slug, name, genre, area, description, body, image, hours, closed, budget, seats, address, is_published, sort_order, updated_at';
+  'id, slug, name, genre, area, description, body, name_en, genre_en, area_en, description_en, body_en, image, hours, closed, budget, seats, address, is_published, sort_order, updated_at';
 
 // 9. 店舗一覧
 server.tool(
@@ -349,7 +349,7 @@ server.tool(
   async ({ only_published, only_hidden, limit }) => {
     let q = supabase
       .from('shops')
-      .select('slug, name, genre, area, is_published, sort_order, updated_at')
+      .select('slug, name, name_en, genre, area, is_published, sort_order, updated_at')
       .order('sort_order', { ascending: true })
       .limit(limit ?? 50);
     if (only_published) q = q.eq('is_published', true);
@@ -380,14 +380,19 @@ server.tool(
 // 11. 店舗作成
 server.tool(
   'create_shop',
-  '店舗（お店紹介）を新規作成する。body は任意でHTMLの詳細本文。',
+  '店舗（お店紹介）を新規作成する。body は任意でHTMLの詳細本文。日本語に加え英語版(name_en 等)も登録できる。',
   {
-    name: z.string().describe('店名'),
+    name: z.string().describe('店名（日本語）'),
     slug: z.string().optional().describe('スラッグ（未指定ならタイトルから自動生成）'),
-    genre: z.string().optional().describe('ジャンル（例: 沖縄そば）'),
-    area: z.string().optional().describe('エリア（例: 那覇・牧志）'),
-    description: z.string().optional().describe('カード・リード用の短い紹介文'),
-    body: z.string().optional().describe('詳細本文（HTML、任意）'),
+    genre: z.string().optional().describe('ジャンル（日本語・例: 沖縄そば）'),
+    area: z.string().optional().describe('エリア（日本語・例: 那覇・牧志）'),
+    description: z.string().optional().describe('カード・リード用の短い紹介文（日本語）'),
+    body: z.string().optional().describe('詳細本文（日本語・HTML、任意）'),
+    name_en: z.string().optional().describe('店名（英語）'),
+    genre_en: z.string().optional().describe('ジャンル（英語）'),
+    area_en: z.string().optional().describe('エリア（英語）'),
+    description_en: z.string().optional().describe('短い紹介文（英語）'),
+    body_en: z.string().optional().describe('詳細本文（英語・HTML、任意）'),
     image: z.string().optional().describe('カバー画像のURL/パス'),
     hours: z.string().optional().describe('営業時間'),
     closed: z.string().optional().describe('定休日'),
@@ -406,6 +411,11 @@ server.tool(
       area: args.area ?? '',
       description: args.description ?? '',
       body: args.body ?? '',
+      name_en: args.name_en ?? null,
+      genre_en: args.genre_en ?? null,
+      area_en: args.area_en ?? null,
+      description_en: args.description_en ?? null,
+      body_en: args.body_en ?? null,
       image: args.image ?? '/mock/shop-1.svg',
       hours: args.hours ?? null,
       closed: args.closed ?? null,
@@ -428,7 +438,7 @@ server.tool(
 // 12. 店舗更新
 server.tool(
   'update_shop',
-  'スラッグで店舗を指定し、渡したフィールドのみ更新する。',
+  'スラッグで店舗を指定し、渡したフィールドのみ更新する。英語版(name_en/genre_en/area_en/description_en/body_en)も更新できる。',
   {
     slug: z.string().describe('更新対象の店舗スラッグ'),
     name: z.string().optional(),
@@ -436,7 +446,12 @@ server.tool(
     genre: z.string().optional(),
     area: z.string().optional(),
     description: z.string().optional(),
-    body: z.string().optional().describe('詳細本文（HTML）'),
+    body: z.string().optional().describe('詳細本文（日本語・HTML）'),
+    name_en: z.string().optional().describe('店名（英語）'),
+    genre_en: z.string().optional().describe('ジャンル（英語）'),
+    area_en: z.string().optional().describe('エリア（英語）'),
+    description_en: z.string().optional().describe('短い紹介文（英語）'),
+    body_en: z.string().optional().describe('詳細本文（英語・HTML）'),
     image: z.string().optional(),
     hours: z.string().optional(),
     closed: z.string().optional(),
@@ -449,7 +464,8 @@ server.tool(
   async (args) => {
     const patch = {};
     for (const k of [
-      'name', 'genre', 'area', 'description', 'body', 'image',
+      'name', 'genre', 'area', 'description', 'body',
+      'name_en', 'genre_en', 'area_en', 'description_en', 'body_en', 'image',
       'hours', 'closed', 'budget', 'seats', 'address', 'is_published', 'sort_order'
     ]) {
       if (args[k] !== undefined) patch[k] = args[k];

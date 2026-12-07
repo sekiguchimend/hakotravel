@@ -23,7 +23,7 @@ export async function load({ url }) {
       .limit(3),
     supabase
       .from('shops')
-      .select('slug, name, genre, area, description, image')
+      .select('slug, name, genre, area, description, image, name_en, genre_en, area_en, description_en')
       .eq('is_published', true)
       .order('sort_order', { ascending: true })
       .limit(8)
@@ -34,7 +34,7 @@ export async function load({ url }) {
     const p = toPost(row, locale);
     return { slug: p.slug, title: p.title, image: p.image, label: p.category };
   });
-  const shops = (shopRows.data ?? []).map(toShop);
+  const shops = (shopRows.data ?? []).map((r) => toShop(r, locale));
 
   return { posts, featured, shops };
 }

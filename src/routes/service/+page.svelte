@@ -2,8 +2,13 @@
   import PageHeader from '$lib/components/PageHeader.svelte';
   import SectionHeading from '$lib/components/SectionHeading.svelte';
   import Seo from '$lib/components/Seo.svelte';
+  import { page } from '$app/stores';
+  import { localeOf, href as lhref, tr } from '$lib/i18n.js';
 
   const U = '/hakotravel.com/wp-content/uploads/';
+  const locale = $derived(localeOf($page.url.pathname));
+  const en = $derived(locale === 'en');
+  const jpSub = (s) => (en ? '' : s);
 
   const sidenav = [
     ['service', 'SERVICE'],
@@ -12,23 +17,29 @@
     ['qa', 'Q&A']
   ];
 
-  const services = [
+  const servicesJa = [
     { name: 'Touch Gate', text: 'LINE追加より手軽な、全く新しい集客支援サービスを提供します。' },
     { name: '広告・宣伝・PR', text: '完全インバウンド対応の、独自性・集客性の高い広告戦略を提供します。' },
     { name: 'e-SIM事業', text: '台湾のe-SIM事業と沖縄県観光のマッチングを果たし、集客をサポートします。' }
   ];
-
-  const voices = [
-    { name: '〇〇バーガー オーナー様', text: 'Touch Gateを導入後、新規来店が30%アップしました。手軽にできる対策なのでおすすめです。' },
-    { name: '掲載準備中', text: '掲載準備中' },
-    { name: '掲載準備中', text: '掲載準備中' },
-    { name: '掲載準備中', text: '掲載準備中' },
-    { name: '掲載準備中', text: '掲載準備中' },
-    { name: '掲載準備中', text: '掲載準備中' }
+  const servicesEn = [
+    { name: 'Touch Gate', text: 'A brand-new marketing-support service that is even easier than adding a LINE account.' },
+    { name: 'Advertising & PR', text: 'Fully inbound-ready advertising strategies with strong originality and reach.' },
+    { name: 'e-SIM business', text: "We match Taiwan's e-SIM business with Okinawa tourism to support your marketing." }
   ];
 
-  const menu = {
-    'Tach Gate': [
+  const prep = en ? 'Coming soon' : '掲載準備中';
+  const voicesJa = [
+    { name: '〇〇バーガー オーナー様', text: 'Touch Gateを導入後、新規来店が30%アップしました。手軽にできる対策なのでおすすめです。' },
+    ...Array(5).fill({ name: '掲載準備中', text: '掲載準備中' })
+  ];
+  const voicesEn = [
+    { name: 'Owner, ○○ Burger', text: "After introducing Touch Gate, new-customer visits rose 30%. It is an easy measure to take, so I recommend it." },
+    ...Array(5).fill({ name: 'Coming soon', text: 'Coming soon' })
+  ];
+
+  const menuJa = {
+    'Touch Gate': [
       ['ライトプラン', '初期診断・基本アドバイス', '50,000円〜/月'],
       ['スタンダードプラン', '面談・実施支援付き', '100,000円〜/月'],
       ['プレミアムプラン', '面談・実施支援付き', '200,000円〜/月']
@@ -39,20 +50,46 @@
       ['〇〇', '詳細説明', '2,000,000円〜']
     ]
   };
+  const menuEn = {
+    'Touch Gate': [
+      ['Light Plan', 'Initial assessment & basic advice', 'From 50,000 yen/mo'],
+      ['Standard Plan', 'With consultation & implementation support', 'From 100,000 yen/mo'],
+      ['Premium Plan', 'With consultation & implementation support', 'From 200,000 yen/mo']
+    ],
+    'Advertising & PR': [
+      ['○○', 'Details', 'From 300,000 yen/mo'],
+      ['○○', 'Details', 'From 800,000 yen/mo'],
+      ['○○', 'Details', 'From 2,000,000 yen']
+    ]
+  };
 
-  const faqs = [
+  const faqsJa = [
     { q: 'サービスの利用開始までどのくらいかかりますか？', a: '通常、初回のご相談から2週間程度でサービスの利用を開始していただけます。ただし、カスタマイズの内容によって期間は前後する場合がございます。' },
     { q: '料金の支払い方法について教えてください', a: '月額料金は、クレジットカード払いまたは銀行振込に対応しております。お支払いサイクルは月払い、半年払い、年払いからお選びいただけます。' },
     { q: '解約時の違約金はありますか？', a: '最低契約期間（6ヶ月）以降の解約については、違約金は発生いたしません。ただし、最低契約期間内の解約の場合は、残余期間分の基本料金が発生いたします。' },
     { q: '導入事例を見ることはできますか？', a: 'はい、業種別の導入事例をご用意しております。お打ち合わせの際に、ご要望に近い事例をご紹介させていただきます。' }
   ];
+  const faqsEn = [
+    { q: 'How long until I can start using the service?', a: 'Usually you can start about two weeks after the first consultation. The timing may vary depending on the customization.' },
+    { q: 'How can I pay?', a: 'Monthly fees can be paid by credit card or bank transfer. You can choose monthly, semi-annual or annual billing.' },
+    { q: 'Is there a cancellation penalty?', a: 'After the minimum contract period (6 months), there is no cancellation penalty. For cancellation within the minimum period, the base fee for the remaining period applies.' },
+    { q: 'Can I see case studies?', a: 'Yes, we have case studies by industry. During our meeting, we will introduce examples close to your needs.' }
+  ];
+
+  const services = $derived(en ? servicesEn : servicesJa);
+  const voices = $derived(en ? voicesEn : voicesJa);
+  const menu = $derived(en ? menuEn : menuJa);
+  const faqs = $derived(en ? faqsEn : faqsJa);
+  const taxLabel = $derived(en ? '(excl. tax)' : '（税別）');
 </script>
 
 <Seo
   title="service"
-  description="HAKO TRAVELのサービス紹介。集客支援「Touch Gate」、広告・宣伝・PR、台湾e-SIM事業など、沖縄のインバウンド集客を支援するサービスと料金プランをご案内します。"
+  description={en
+    ? 'HAKO TRAVEL services. Marketing support "Touch Gate," advertising & PR, and a Taiwan e-SIM business — services and pricing to support inbound marketing in Okinawa.'
+    : 'HAKO TRAVELのサービス紹介。集客支援「Touch Gate」、広告・宣伝・PR、台湾e-SIM事業など、沖縄のインバウンド集客を支援するサービスと料金プランをご案内します。'}
 />
-<PageHeader en="service" jp="サービス" image={U + '2024/12/okinawa-1-e1735232169635.jpg'} />
+<PageHeader en="service" jp={jpSub('サービス')} image={U + '2024/12/okinawa-1-e1735232169635.jpg'} />
 
 <div class="page">
   <div class="layout">
@@ -65,10 +102,10 @@
     </aside>
 
     <div class="content">
-      <nav class="crumb"><a href="/">Home</a> <span>›</span> service</nav>
+      <nav class="crumb" aria-label="breadcrumb"><a href={lhref('/', locale)}>{tr(locale, 'crumb.home')}</a> <span>›</span> service</nav>
 
       <section id="service" class="block">
-        <SectionHeading en="SERVICE" jp="サービス" align="left" />
+        <SectionHeading en="SERVICE" jp={jpSub('サービス')} align="left" />
         <div class="services">
           {#each services as s}
             <div class="svc">
@@ -80,10 +117,10 @@
       </section>
 
       <section id="voice" class="block">
-        <SectionHeading en="USER'S VOISE" jp="お客様の声" align="left" />
+        <SectionHeading en="USER'S VOISE" jp={jpSub('お客様の声')} align="left" />
         <div class="voices">
           {#each voices as v}
-            <div class="voice" class:prep={v.name === '掲載準備中'}>
+            <div class="voice" class:prep={v.name === prep}>
               <div class="avatar">
                 <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
                   <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z" />
@@ -97,7 +134,7 @@
       </section>
 
       <section id="menu" class="block">
-        <SectionHeading en="MENU" jp="メニュー" align="left" />
+        <SectionHeading en="MENU" jp={jpSub('メニュー')} align="left" />
         <div class="menu">
           {#each Object.entries(menu) as [cat, rows]}
             <h3 class="menu-cat">{cat}</h3>
@@ -105,7 +142,7 @@
               {#each rows as [plan, desc, price]}
                 <li>
                   <div class="p-left"><span class="p-name">{plan}</span><span class="p-desc">{desc}</span></div>
-                  <div class="p-right"><span class="p-price">{price}</span><span class="p-tax">（税別）</span></div>
+                  <div class="p-right"><span class="p-price">{price}</span><span class="p-tax">{taxLabel}</span></div>
                 </li>
               {/each}
             </ul>
@@ -114,7 +151,7 @@
       </section>
 
       <section id="qa" class="block">
-        <SectionHeading en="Q&A" jp="よくある質問" align="left" />
+        <SectionHeading en="Q&A" jp={jpSub('よくある質問')} align="left" />
         <div class="faqs">
           {#each faqs as f}
             <details class="faq">

@@ -1,6 +1,8 @@
 <script>
   import { enhance } from '$app/forms';
   import Seo from '$lib/components/Seo.svelte';
+  import { page } from '$app/stores';
+  import { localeOf, href as lhref } from '$lib/i18n.js';
 
   let { form } = $props();
 
@@ -9,37 +11,77 @@
   let values = $derived(form?.values ?? {});
   let sending = $state(false);
 
-  const types = [
-    '掲載・取材のご依頼',
-    'タイアップ・広告のご相談',
-    '観光プロモーションのご相談',
-    'その他'
-  ];
+  const locale = $derived(localeOf($page.url.pathname));
+  const L = $derived(
+    locale === 'en'
+      ? {
+          intro1:
+            'Fill in the required fields and press "Send." After we review your message, our team will get back to you within 2–3 business days.',
+          intro2:
+            'Frequently asked questions are collected on our FAQ page, so please take a look there too.',
+          doneTitle: 'Your message has been sent',
+          doneBody:
+            'Thank you for your inquiry. Our team will get back to you within 2–3 business days.',
+          lastName: 'Last name',
+          firstName: 'First name',
+          company: 'Company',
+          email: 'Email',
+          phone: 'Phone',
+          inquiry: 'Subject',
+          message: 'Message',
+          messagePh: 'Please describe your inquiry in detail',
+          send: 'Send',
+          sending: 'Sending…',
+          consentPre: 'By submitting, you are deemed to agree to our ',
+          consentLink: 'Privacy Policy',
+          consentPost: '.',
+          types: ['Listing / interview request', 'Tie-up / advertising', 'Tourism promotion', 'Other']
+        }
+      : {
+          intro1:
+            'お問い合わせは、必要事項をご入力のうえ、「送信」ボタンを押してください。ご送信いただいた内容を確認後、担当者より2〜3営業日以内に折り返しご連絡いたします。',
+          intro2:
+            'よくお寄せいただく質問は、「よくあるご質問」ページにまとめておりますので、あわせてご覧ください。',
+          doneTitle: '送信が完了しました',
+          doneBody: 'お問い合わせありがとうございます。担当者より2〜3営業日以内に折り返しご連絡いたします。',
+          lastName: '姓',
+          firstName: '名',
+          company: '会社名',
+          email: 'メールアドレス',
+          phone: '電話番号',
+          inquiry: 'ご用件',
+          message: '内容',
+          messagePh: 'ご用件の詳細をお書きください',
+          send: '送信する',
+          sending: '送信中…',
+          consentPre: '',
+          consentLink: '個人情報保護方針',
+          consentPost: 'に同意したものとみなされます。',
+          types: ['掲載・取材のご依頼', 'タイアップ・広告のご相談', '観光プロモーションのご相談', 'その他']
+        }
+  );
 </script>
 
 <Seo
   title="contact"
-  description="HAKO TRAVELへのお問い合わせ。掲載・取材のご依頼、タイアップ・広告のご相談、観光プロモーションのご相談はこちらのフォームからお気軽にどうぞ。"
+  description={locale === 'en'
+    ? 'Contact HAKO TRAVEL. For listing and interview requests, tie-ups and advertising, or tourism promotion, feel free to reach out via this form.'
+    : 'HAKO TRAVELへのお問い合わせ。掲載・取材のご依頼、タイアップ・広告のご相談、観光プロモーションのご相談はこちらのフォームからお気軽にどうぞ。'}
 />
 
 <div class="page">
   <div class="wrap">
     <div class="intro">
       <h1 class="ptitle">contact</h1>
-      <p>
-        お問い合わせは、必要事項をご入力のうえ、「送信」ボタンを押してください。<br />
-        ご送信いただいた内容を確認後、担当者より2〜3営業日以内に折り返しご連絡いたします。
-      </p>
-      <p>
-        よくお寄せいただく質問は、「よくあるご質問」ページにまとめておりますので、あわせてご覧ください。
-      </p>
+      <p>{L.intro1}</p>
+      <p>{L.intro2}</p>
     </div>
 
     <div class="card">
       {#if submitted}
         <div class="done">
-          <h3>送信が完了しました</h3>
-          <p>お問い合わせありがとうございます。担当者より2〜3営業日以内に折り返しご連絡いたします。</p>
+          <h3>{L.doneTitle}</h3>
+          <p>{L.doneBody}</p>
         </div>
       {:else}
         <form
@@ -54,32 +96,32 @@
         >
           {#if form?.formError}<p class="form-error">{form.formError}</p>{/if}
           <div class="row">
-            <label>姓<span>*</span>
+            <label>{L.lastName}<span>*</span>
               <input type="text" name="last_name" required value={values.last_name ?? ''} />
               {#if errors.last_name}<em class="err">{errors.last_name}</em>{/if}
             </label>
-            <label>名<span>*</span>
+            <label>{L.firstName}<span>*</span>
               <input type="text" name="first_name" required value={values.first_name ?? ''} />
               {#if errors.first_name}<em class="err">{errors.first_name}</em>{/if}
             </label>
           </div>
-          <label>会社名<input type="text" name="company" value={values.company ?? ''} /></label>
-          <label>メールアドレス<span>*</span>
+          <label>{L.company}<input type="text" name="company" value={values.company ?? ''} /></label>
+          <label>{L.email}<span>*</span>
             <input type="email" name="email" required value={values.email ?? ''} />
             {#if errors.email}<em class="err">{errors.email}</em>{/if}
           </label>
-          <label>電話番号<span>*</span><input type="tel" name="phone" value={values.phone ?? ''} /></label>
-          <label>ご用件<span>*</span>
-            <select name="inquiry_type" value={values.inquiry_type ?? types[0]}>
-              {#each types as t}<option>{t}</option>{/each}
+          <label>{L.phone}<span>*</span><input type="tel" name="phone" value={values.phone ?? ''} /></label>
+          <label>{L.inquiry}<span>*</span>
+            <select name="inquiry_type" value={values.inquiry_type ?? L.types[0]}>
+              {#each L.types as t}<option>{t}</option>{/each}
             </select>
           </label>
-          <label>内容<span>*</span>
-            <textarea name="message" rows="7" required placeholder="ご用件の詳細をお書きください">{values.message ?? ''}</textarea>
+          <label>{L.message}<span>*</span>
+            <textarea name="message" rows="7" required placeholder={L.messagePh}>{values.message ?? ''}</textarea>
             {#if errors.message}<em class="err">{errors.message}</em>{/if}
           </label>
-          <button class="submit" type="submit" disabled={sending}>{sending ? '送信中…' : '送信する'}</button>
-          <p class="consent"><a href="/white-paper">個人情報保護方針</a>に同意したものとみなされます。</p>
+          <button class="submit" type="submit" disabled={sending}>{sending ? L.sending : L.send}</button>
+          <p class="consent">{L.consentPre}<a href={lhref('/white-paper', locale)}>{L.consentLink}</a>{L.consentPost}</p>
         </form>
       {/if}
     </div>
