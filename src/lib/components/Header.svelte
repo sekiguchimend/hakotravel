@@ -154,14 +154,18 @@
   .lang-switch .lang-opt {
     padding: 6px 11px;
     color: currentColor;
-    transition: background 0.2s ease, color 0.2s ease;
+    transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
   }
-  /* 現在の言語だけ背景で強調。切り替え先（非アクティブ）はフル表示のまま */
+  /* 現在の言語だけ背景で強調 */
   .lang-switch .lang-opt.on {
     background: currentColor;
   }
+  /* 切り替え先（非アクティブ）は「透明」ではなく少し薄く表示（hoverで戻る） */
+  .lang-switch .lang-opt:not(.on) {
+    opacity: 0.55;
+  }
   .lang-switch .lang-opt:not(.on):hover {
-    background: color-mix(in srgb, currentColor 16%, transparent);
+    opacity: 1;
   }
   /* 現在言語はヘッダー背景色で文字を抜く */
   .header.solid .lang-switch .lang-opt.on {
