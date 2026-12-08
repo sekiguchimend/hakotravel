@@ -152,27 +152,22 @@
     line-height: 1;
   }
   .lang-switch .lang-opt {
-    padding: 6px 11px;
+    padding: 6px 12px;
     color: currentColor;
-    transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+    font-weight: 400;
+    transition: background 0.2s ease, opacity 0.2s ease, font-weight 0.2s ease;
   }
-  /* 現在の言語だけ背景で強調 */
+  /* アクティブ: うっすら塗り＋太字で強調。文字色は currentColor のまま＝必ず見える */
   .lang-switch .lang-opt.on {
-    background: currentColor;
+    background: color-mix(in srgb, currentColor 20%, transparent);
+    font-weight: 700;
   }
-  /* 切り替え先（非アクティブ）は「透明」ではなく少し薄く表示（hoverで戻る） */
+  /* 非アクティブ: 透明ではなく少し薄く表示（hoverで戻る） */
   .lang-switch .lang-opt:not(.on) {
-    opacity: 0.55;
+    opacity: 0.5;
   }
   .lang-switch .lang-opt:not(.on):hover {
     opacity: 1;
-  }
-  /* 現在言語はヘッダー背景色で文字を抜く */
-  .header.solid .lang-switch .lang-opt.on {
-    color: var(--sand);
-  }
-  .header.at-bottom .lang-switch .lang-opt.on {
-    color: #001029;
   }
 
   /* モバイルドロワーの言語スイッチ */
